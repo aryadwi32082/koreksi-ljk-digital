@@ -1,0 +1,3768 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Koreksi LJK Digital — Deteksi Nomor Peserta, Kunci 7/8/9 & Mapel (Tipe A/B)</title>
+  <style>
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    #toastContainer {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 380px;
+      width: calc(100vw - 32px);
+      pointer-events: none;
+    }
+
+    .toast-item {
+      pointer-events: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      color: #ffffff;
+      font-size: 0.84rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .toast-success { background: #047857; }
+    .toast-error { background: #b91c1c; }
+    .toast-warning { background: #b45309; }
+    .toast-info { background: #1e293b; }
+
+    .app-header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        padding: 0 24px;
+      }
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .brand-sub {
+      margin: 0;
+      font-size: 0.75rem;
+      color: var(--text-soft);
+    }
+
+    .context-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+    }
+
+    .context-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding-top: 2px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-bottom: 2.5px solid transparent;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: var(--bg-subtle);
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .main-content {
+      padding: 20px 0 36px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .card {
+        padding: 20px;
+      }
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .card-desc {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-soft);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 1024px) {
+      .grid-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .scan-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 1120px) {
+      .scan-layout {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        align-items: start;
+      }
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .input, .select {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-size: 0.86rem;
+    }
+
+    .input:focus, .select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #ffffff; }
+    .btn-success:hover { background: #047857; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover { background: #fee2e2; }
+    .btn-secondary { background: var(--bg-subtle); color: var(--text-main); border-color: var(--border-strong); }
+    .btn-secondary:hover { background: #e2e8f0; }
+    .btn-sm { padding: 6px 10px; font-size: 0.76rem; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .badge-blue { background: var(--primary-soft); color: var(--primary); }
+    .badge-green { background: var(--success-soft); color: var(--success); }
+    .badge-amber { background: var(--warning-soft); color: var(--warning); }
+    .badge-red { background: var(--danger-soft); color: var(--danger); }
+    .badge-slate { background: #e2e8f0; color: #334155; }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    @media (min-width: 640px) {
+      .stats-strip {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+    }
+
+    .stat-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-top: 2px;
+    }
+
+    .camera-box {
+      background: #0f172a;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      margin-bottom: 14px;
+    }
+
+    .camera-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #020617;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #cameraVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .camera-guide {
+      pointer-events: none;
+      position: absolute;
+      inset: 16px;
+      border: 2px dashed rgba(56, 189, 248, 0.75);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 10px;
+    }
+
+    .camera-guide span {
+      background: rgba(2, 6, 23, 0.78);
+      color: #e0f2fe;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .camera-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #1e293b;
+    }
+
+    .canvas-frame {
+      position: relative;
+      background: #e2e8f0;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      min-height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #scanCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .canvas-empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: rgba(248, 250, 252, 0.92);
+      pointer-events: none;
+    }
+
+    .canvas-empty h4 {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .canvas-empty p {
+      margin: 0;
+      max-width: 420px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .calibration-panel {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .slider-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    .digit-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .digit-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px;
+      min-width: 44px;
+    }
+
+    .digit-cell.uncertain {
+      border-color: var(--warning);
+      background: var(--warning-soft);
+    }
+
+    .digit-cell.override {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .digit-idx {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--text-soft);
+    }
+
+    .digit-input {
+      width: 34px;
+      height: 32px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 800;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--text-main);
+    }
+
+    .answer-list {
+      max-height: 460px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .answer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+    }
+
+    .answer-row.is-correct { border-color: #a7f3d0; background: #f0fdf4; }
+    .answer-row.is-wrong { border-color: #fecaca; background: #fef2f2; }
+    .answer-row.is-issue { border-color: #fde68a; background: #fffbeb; }
+
+    .q-num-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .opt-group {
+      display: flex;
+      gap: 5px;
+    }
+
+    .opt-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .opt-btn:hover { background: #e2e8f0; }
+    .opt-btn.selected { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+
+    .key-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 8px;
+      max-height: 430px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .key-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+    }
+
+    .key-opt-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .key-opt-btn.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+
+    .weight-input {
+      width: 58px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      font-size: 0.75rem;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .profile-card {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .profile-card:hover { border-color: #93c5fd; }
+    .profile-card.editing { border-color: var(--primary); background: var(--primary-soft); }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 8px;
+    }
+
+    .analysis-card {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      background: var(--bg-subtle);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .app-footer {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-color);
+      padding: 14px 0;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-soft);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toastContainer" aria-live="polite"></div>
+
+  <header class="app-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">LJK</div>
+          <div>
+            <h1 class="brand-title">Koreksi LJK Digital</h1>
+            <p class="brand-sub">Deteksi Nomor Peserta & Jawaban • Kunci Jenjang 7/8/9, Mapel & Tipe A/B • Fallback Manual</p>
+          </div>
+        </div>
+
+        <div class="context-bar">
+          <span class="context-label">Konteks Aktif:</span>
+          <select id="activeGradeSelect" class="select" style="width:auto;min-width:105px" onchange="handleActiveContextChange()">
+            <option value="7">Kelas 7</option>
+            <option value="8">Kelas 8</option>
+            <option value="9">Kelas 9</option>
+          </select>
+          <select id="activeSubjectSelect" class="select" style="width:auto;min-width:155px" onchange="handleActiveContextChange()"></select>
+          <select id="activeTypeSelect" class="select" style="width:auto;min-width:105px" onchange="handleActiveContextChange()">
+            <option value="A">Tipe A</option>
+            <option value="B">Tipe B</option>
+          </select>
+          <span id="activeKeyStatusBadge" class="badge badge-blue">Kunci Siap</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Menu Utama">
+        <button id="tab-btn-scan" type="button" class="tab-btn active" onclick="switchTab('scan')">1. Scan Kamera & Koreksi</button>
+        <button id="tab-btn-keys" type="button" class="tab-btn" onclick="switchTab('keys')">2. Kunci Jawaban (7/8/9, Mapel & Tipe A/B)</button>
+        <button id="tab-btn-layout" type="button" class="tab-btn" onclick="switchTab('layout')">3. Format LJK & Zona (No. Peserta & Soal)</button>
+        <button id="tab-btn-results" type="button" class="tab-btn" onclick="switchTab('results')">4. Rekap Nilai, Analisis & CSV</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+
+      <!-- ================================================================= -->
+      <!-- TAB 1: SCAN KAMERA / UNGGAH GAMBAR & FALLBACK KOREKSI MANUAL    -->
+      <!-- ================================================================= -->
+      <section id="section-scan">
+        <div class="card" style="margin-bottom:20px">
+          <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));align-items:end">
+            <div class="field">
+              <label for="studentNameInput">Nama Siswa (Opsional)</label>
+              <input id="studentNameInput" type="text" class="input" placeholder="Contoh: Raka Pratama" />
+            </div>
+            <div class="field">
+              <label for="detectedParticipantNumberInput">Nomor Peserta (Auto / Fallback)</label>
+              <input id="detectedParticipantNumberInput" type="text" class="input mono" style="font-weight:800;letter-spacing:0.08em" placeholder="Terdeteksi otomatis..." oninput="handleParticipantTextChange(this.value)" />
+            </div>
+            <div class="field">
+              <label for="scanGradeSelect">Jenjang</label>
+              <select id="scanGradeSelect" class="select" onchange="syncScanContextToActive('grade', this.value)">
+                <option value="7">Kelas 7</option>
+                <option value="8">Kelas 8</option>
+                <option value="9">Kelas 9</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="scanSubjectSelect">Mata Pelajaran</label>
+              <select id="scanSubjectSelect" class="select" onchange="syncScanContextToActive('subject', this.value)"></select>
+            </div>
+            <div class="field">
+              <label for="scanTypeSelect">Tipe Soal</label>
+              <select id="scanTypeSelect" class="select" onchange="syncScanContextToActive('type', this.value)">
+                <option value="A">Tipe A</option>
+                <option value="B">Tipe B</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <div style="display:flex;gap:8px">
+                <button type="button" class="btn btn-success" style="flex:1" onclick="saveStudentResult()">Simpan Nilai</button>
+                <button type="button" class="btn btn-secondary" onclick="resetCurrentCorrection()">Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-color);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1;min-width:260px">
+              <span id="sheetsStatusBadge" class="badge badge-blue">Sheets Siap</span>
+              <input id="sheetsWebAppUrlInput" type="url" class="input mono" style="max-width:460px;padding:6px 10px;font-size:0.76rem" placeholder="URL Google Apps Script Web App (/exec)" />
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="syncFromGoogleSheets()">Tarik Data Sheets</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="pushResultsToGoogleSheets()">Kirim Rekap ke Sheets</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="loadSampleLjkPrototype()">Muat Prototipe LJK Uji</button>
+            </div>
+          </div>
+
+          <div class="stats-strip">
+            <div class="stat-box">
+              <div class="stat-label">No. Peserta Terbaca</div>
+              <div id="statParticipant" class="stat-value mono" style="font-size:1rem">-</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Nilai Akhir</div>
+              <div id="statScore" class="stat-value" style="color:var(--primary)">0.00</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Benar</div>
+              <div id="statCorrect" class="stat-value" style="color:var(--success)">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Salah</div>
+              <div id="statWrong" class="stat-value" style="color:var(--danger)">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Kosong / Ragu</div>
+              <div id="statBlank" class="stat-value" style="color:var(--warning)">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Metode / Status</div>
+              <div id="statMethod" class="stat-value" style="font-size:0.85rem">Manual</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="scan-layout">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Kamera & Unggah Gambar LJK</h2>
+                <p class="card-desc">Deteksi zona nomor peserta & jawaban serta kalibrasi 4 sudut perspektif.</p>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <label class="btn btn-secondary btn-sm">
+                  <span>Unggah Gambar</span>
+                  <input id="imageFileInput" type="file" accept="image/jpeg,image/png,image/webp,image/*" class="hidden" onchange="handleImageUpload(event)" />
+                </label>
+                <button id="toggleCameraBtn" type="button" class="btn btn-primary btn-sm" onclick="toggleCamera()">
+                  <span id="cameraBtnLabel">Buka Kamera</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="cameraControlsBox" class="camera-box hidden">
+              <div class="camera-viewport">
+                <video id="cameraVideo" autoplay playsinline muted></video>
+                <div class="camera-guide">
+                  <span>Posisikan lembar LJK rata, terang, dan seluruh area terlihat</span>
+                </div>
+              </div>
+              <div class="camera-toolbar">
+                <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:180px">
+                  <label for="cameraSelect" style="color:#e2e8f0;font-size:0.75rem;font-weight:600">Kamera:</label>
+                  <select id="cameraSelect" class="select" style="background:#0f172a;color:#f8fafc;border-color:#334155;padding:6px 8px;font-size:0.78rem" onchange="switchCameraDevice(this.value)"></select>
+                </div>
+                <div style="display:flex;gap:8px">
+                  <button type="button" class="btn btn-success btn-sm" onclick="captureCameraFrame()">Ambil & Scan</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="stopCamera()">Tutup</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="calibration-panel">
+              <div class="slider-grid">
+                <div>
+                  <div class="slider-header">
+                    <label for="darknessThresholdSlider">Ambang Batas Gelap (Threshold)</label>
+                    <span id="darknessThresholdValue" style="color:var(--primary)">50%</span>
+                  </div>
+                  <input id="darknessThresholdSlider" type="range" min="18" max="85" value="50" oninput="handleCalibrationChange()" />
+                </div>
+                <div>
+                  <div class="slider-header">
+                    <label for="contrastSlider">Kontras Citra</label>
+                    <span id="contrastValue" style="color:var(--primary)">1.25x</span>
+                  </div>
+                  <input id="contrastSlider" type="range" min="0.8" max="2.2" step="0.05" value="1.25" oninput="handleCalibrationChange()" />
+                </div>
+              </div>
+
+              <div class="legend-bar">
+                <div class="legend-items">
+                  <span><i class="dot" style="background:#10b981"></i>Terdeteksi</span>
+                  <span><i class="dot" style="background:#f59e0b"></i>Ragu / Ganda</span>
+                  <span><i class="dot" style="background:#2563eb"></i>Zona No. Peserta</span>
+                  <span><i class="dot" style="background:#e11d48"></i>Override Manual</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+                    <input id="showOverlayCheckbox" type="checkbox" checked onchange="renderScanCanvas()" />
+                    <span>Overlay</span>
+                  </label>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+                    <input id="dragCornersCheckbox" type="checkbox" onchange="renderScanCanvas()" />
+                    <span>Geser 4 Sudut</span>
+                  </label>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="runOmrDetection()">Scan Ulang</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="canvas-frame">
+              <canvas id="scanCanvas"></canvas>
+              <div id="emptyCanvasPlaceholder" class="canvas-empty">
+                <h4>Belum Ada Gambar LJK Dimuat</h4>
+                <p>Klik <strong>"Muat Prototipe LJK Uji"</strong> untuk langsung menguji deteksi Nomor Peserta & Jawaban, atau unggah foto LJK / buka kamera.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kolom Kanan: Fallback Koreksi Manual Nomor Peserta & Jawaban -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Fallback Koreksi Manual</h2>
+                <p class="card-desc">Perbaiki digit nomor peserta atau jawaban soal bila hasil scan ragu/terhapus.</p>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button id="filter-btn-all" type="button" class="btn btn-primary btn-sm" onclick="setManualFilter('all')">Semua</button>
+                <button id="filter-btn-issues" type="button" class="btn btn-secondary btn-sm" onclick="setManualFilter('issues')">Perlu Cek</button>
+              </div>
+            </div>
+
+            <div style="background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:var(--radius-md);padding:12px;margin-bottom:14px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <span style="font-size:0.78rem;font-weight:700;color:var(--text-main)">Digit Nomor Peserta (<span id="participantDigitCountLabel">8</span> Digit)</span>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="clearParticipantOverrides()">Bersihkan Tanda Edit</button>
+              </div>
+              <div id="participantDigitStrip" class="digit-strip"></div>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-bottom:12px">
+              <input id="quickAnswerStringInput" type="text" class="input mono" placeholder="Input cepat jawaban (misal: ABCD-ABCD...)" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="applyQuickAnswerString()">Terapkan</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearAllAnswerOverrides()">Reset Edit</button>
+            </div>
+
+            <div id="manualAnswerList" class="answer-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 2: KUNCI JAWABAN (JENJANG 7/8/9, MAPEL & TIPE A / B)          -->
+      <!-- ================================================================= -->
+      <section id="section-keys" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Daftar Kunci Jawaban Tersimpan</h2>
+                <p class="card-desc">Filter berdasarkan Jenjang (7, 8, 9), Mata Pelajaran, dan Tipe Soal (Tipe A / Tipe B).</p>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="btn btn-primary btn-sm" onclick="createNewKeyProfile()">+ Kunci Baru</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="exportAllJson()">Ekspor JSON</button>
+                <label class="btn btn-secondary btn-sm">
+                  <span>Impor JSON</span>
+                  <input type="file" accept="application/json" class="hidden" onchange="importAllJson(event)" />
+                </label>
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-bottom:12px">
+              <div class="field">
+                <label for="keyFilterGrade">Filter Jenjang</label>
+                <select id="keyFilterGrade" class="select" onchange="renderKeyProfileList()">
+                  <option value="ALL">Semua Jenjang</option>
+                  <option value="7">Kelas 7</option>
+                  <option value="8">Kelas 8</option>
+                  <option value="9">Kelas 9</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="keyFilterSubject">Filter Mapel</label>
+                <select id="keyFilterSubject" class="select" onchange="renderKeyProfileList()"></select>
+              </div>
+              <div class="field">
+                <label for="keyFilterType">Filter Tipe Soal</label>
+                <select id="keyFilterType" class="select" onchange="renderKeyProfileList()">
+                  <option value="ALL">Semua Tipe</option>
+                  <option value="A">Tipe A</option>
+                  <option value="B">Tipe B</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-bottom:14px">
+              <input id="newSubjectNameInput" type="text" class="input" placeholder="Tambah nama mapel baru (misal: Prakarya)..." />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="addCustomSubject()">+ Mapel</button>
+            </div>
+
+            <div id="keyProfileList" style="display:flex;flex-direction:column;gap:8px;max-height:430px;overflow-y:auto"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 id="keyEditorHeading" class="card-title">Editor Kunci Jawaban</h2>
+                <p class="card-desc">Hanya mendukung Jenjang (7, 8, 9), Mata Pelajaran, dan 2 Tipe Soal (Tipe A & Tipe B).</p>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="duplicateEditingProfile()">Tukar Tipe A/B</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteEditingProfile()">Hapus</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="saveEditingProfile()">Simpan Kunci</button>
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-bottom:12px">
+              <div class="field">
+                <label for="editGradeSelect">Jenjang Kelas</label>
+                <select id="editGradeSelect" class="select" onchange="if(state.editingDraft) state.editingDraft.grade = this.value">
+                  <option value="7">Kelas 7</option>
+                  <option value="8">Kelas 8</option>
+                  <option value="9">Kelas 9</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="editSubjectSelect">Mata Pelajaran</label>
+                <select id="editSubjectSelect" class="select" onchange="if(state.editingDraft) state.editingDraft.subject = this.value"></select>
+              </div>
+              <div class="field">
+                <label for="editTypeSelect">Tipe Soal (2 Tipe)</label>
+                <select id="editTypeSelect" class="select" onchange="if(state.editingDraft) state.editingDraft.type = this.value">
+                  <option value="A">Tipe A</option>
+                  <option value="B">Tipe B</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="editQuestionCountInput">Jumlah Soal</label>
+                <input id="editQuestionCountInput" type="number" min="10" max="60" value="30" class="input" onchange="handleKeyStructureChange()" />
+              </div>
+              <div class="field">
+                <label for="editOptionCountSelect">Pilihan Opsi</label>
+                <select id="editOptionCountSelect" class="select" onchange="handleKeyStructureChange()">
+                  <option value="4">A - D (4 Opsi)</option>
+                  <option value="5">A - E (5 Opsi)</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-bottom:10px">
+              <input id="bulkKeyInput" type="text" class="input mono" placeholder="Isi massal kunci (misal: ABCDABCD...)" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="applyBulkKeys()">Terapkan</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="equalizeWeights()">Bobot Rata (100)</button>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <span style="font-size:0.74rem;color:var(--text-soft)">Klik huruf kunci & atur bobot tiap nomor:</span>
+              <span id="totalWeightBadge" class="badge badge-blue">Total Bobot: 100.00</span>
+            </div>
+
+            <div id="keyEditorGrid" class="key-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 3: FORMAT LJK KUSTOM & KALIBRASI ZONA (NO. PESERTA & SOAL)    -->
+      <!-- ================================================================= -->
+      <section id="section-layout" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Pengaturan Format LJK Kustom</h2>
+                <p class="card-desc">Sesuaikan jumlah digit nomor peserta, jumlah soal, kolom, dan koordinat zona relatif (0.00–1.00).</p>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="createNewLayoutPreset()">+ Preset Baru</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="saveCurrentLayoutPreset()">Simpan Format</button>
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-bottom:12px">
+              <div class="field">
+                <label for="layoutPresetSelect">Pilih Preset Format</label>
+                <select id="layoutPresetSelect" class="select" onchange="loadSelectedLayoutPreset(this.value)"></select>
+              </div>
+              <div class="field">
+                <label for="layoutNameInput">Nama Format LJK</label>
+                <input id="layoutNameInput" type="text" class="input" />
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-bottom:14px">
+              <div class="field">
+                <label for="participantDigitsInput">Digit Nomor Peserta</label>
+                <input id="participantDigitsInput" type="number" min="1" max="14" value="8" class="input" onchange="handleLayoutConfigChange()" />
+              </div>
+              <div class="field">
+                <label for="layoutQuestionCountInput">Jumlah Soal Format</label>
+                <input id="layoutQuestionCountInput" type="number" min="10" max="60" value="30" class="input" onchange="handleLayoutConfigChange()" />
+              </div>
+              <div class="field">
+                <label for="layoutColumnsInput">Jumlah Kolom Soal</label>
+                <input id="layoutColumnsInput" type="number" min="1" max="3" value="2" class="input" onchange="handleLayoutConfigChange()" />
+              </div>
+              <div class="field">
+                <label for="layoutOptionCountSelect">Opsi Jawaban</label>
+                <select id="layoutOptionCountSelect" class="select" onchange="handleLayoutConfigChange()">
+                  <option value="4">A - D (4 Opsi)</option>
+                  <option value="5">A - E (5 Opsi)</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:var(--radius-md);padding:12px;margin-bottom:12px">
+              <div style="font-size:0.78rem;font-weight:700;color:var(--primary);margin-bottom:8px">Zona Blok Nomor Peserta (Grid Digit x Baris 0–9)</div>
+              <div class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+                <div class="field"><label for="pzX1">X1 (Kiri)</label><input id="pzX1" type="number" step="0.01" min="0" max="1" class="input" onchange="handleZoneBoxInput()" /></div>
+                <div class="field"><label for="pzY1">Y1 (Atas)</label><input id="pzY1" type="number" step="0.01" min="0" max="1" class="input" onchange="handleZoneBoxInput()" /></div>
+                <div class="field"><label for="pzX2">X2 (Kanan)</label><input id="pzX2" type="number" step="0.01" min="0" max="1" class="input" onchange="handleZoneBoxInput()" /></div>
+                <div class="field"><label for="pzY2">Y2 (Bawah)</label><input id="pzY2" type="number" step="0.01" min="0" max="1" class="input" onchange="handleZoneBoxInput()" /></div>
+              </div>
+            </div>
+
+            <div style="background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:var(--radius-md);padding:12px">
+              <div style="font-size:0.78rem;font-weight:700;color:var(--success);margin-bottom:8px">Zona Blok Jawaban Soal</div>
+              <div class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+                <div class="field"><label for="azX1">X1 (Kiri)</label><input id="azX1" type="number" step="0.01" min="0" max="1" class="input" onchange="handleZoneBoxInput()" /></div>
+                <div class="field"><label for="azY1">Y1 (Atas)</label><input id="azY1" type="number" step="0.01" min="0" max="1" class="input" onchange="handleZoneBoxInput()" /></div>
+                <div class="field"><label for="azX2">X2 (Kanan)</label><input id="azX2" type="number" step="0.01" min="0" max="1" class="input" onchange="handleZoneBoxInput()" /></div>
+                <div class="field"><label for="azY2">Y2 (Bawah)</label><input id="azY2" type="number" step="0.01" min="0" max="1" class="input" onchange="handleZoneBoxInput()" /></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Pratinjau Titik Deteksi Zona</h2>
+                <p class="card-desc">Titik biru = digit nomor peserta (0–9); titik hijau = opsi jawaban soal.</p>
+              </div>
+            </div>
+            <div class="canvas-frame" style="min-height:440px">
+              <canvas id="layoutPreviewCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 4: REKAP NILAI, ANALISIS BUTIR SOAL & EKSPOR CSV                -->
+      <!-- ================================================================= -->
+      <section id="section-results" class="hidden">
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Filter & Ekspor Rekap Nilai</h2>
+              <p class="card-desc">Saring hasil berdasarkan Jenjang, Mata Pelajaran, Tipe Soal, atau Nomor Peserta/Nama.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-primary btn-sm" onclick="pushResultsToGoogleSheets()">Kirim ke Google Sheets</button>
+              <button type="button" class="btn btn-success btn-sm" onclick="exportResultsCsv()">Ekspor CSV</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="clearFilteredResults()">Hapus Terfilter</button>
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-bottom:14px">
+            <div class="field">
+              <label for="filterResGrade">Jenjang</label>
+              <select id="filterResGrade" class="select" onchange="renderResultsSection()">
+                <option value="ALL">Semua Jenjang</option>
+                <option value="7">Kelas 7</option>
+                <option value="8">Kelas 8</option>
+                <option value="9">Kelas 9</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filterResSubject">Mata Pelajaran</label>
+              <select id="filterResSubject" class="select" onchange="renderResultsSection()"></select>
+            </div>
+            <div class="field">
+              <label for="filterResType">Tipe Soal</label>
+              <select id="filterResType" class="select" onchange="renderResultsSection()">
+                <option value="ALL">Semua Tipe</option>
+                <option value="A">Tipe A</option>
+                <option value="B">Tipe B</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filterResSearch">Cari No. Peserta / Nama</label>
+              <input id="filterResSearch" type="text" class="input" placeholder="Ketik nomor atau nama..." oninput="renderResultsSection()" />
+            </div>
+          </div>
+
+          <div class="stats-strip" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:0;padding-top:0;border-top:none">
+            <div class="stat-box">
+              <div class="stat-label">Jumlah Peserta</div>
+              <div id="resSummaryCount" class="stat-value">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Rata-Rata Nilai</div>
+              <div id="resSummaryAvg" class="stat-value" style="color:var(--primary)">0.00</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Nilai Tertinggi</div>
+              <div id="resSummaryMax" class="stat-value" style="color:var(--success)">0.00</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Nilai Terendah</div>
+              <div id="resSummaryMin" class="stat-value" style="color:var(--danger)">0.00</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Daftar Hasil Koreksi Siswa</h3>
+              <p class="card-desc">Klik "Buka" untuk memuat kembali ke layar koreksi/fallback.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>No. Peserta</th>
+                  <th>Nama Siswa</th>
+                  <th>Jenjang</th>
+                  <th>Mapel</th>
+                  <th>Tipe</th>
+                  <th>Benar</th>
+                  <th>Salah</th>
+                  <th>Kosong/Ragu</th>
+                  <th>Nilai</th>
+                  <th>Metode</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="resultsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Analisis Butir Soal (Tingkat Kesalahan)</h3>
+              <p class="card-desc">Persentase peserta yang menjawab salah, kosong, atau ragu pada tiap nomor soal.</p>
+            </div>
+          </div>
+          <div id="itemAnalysisGrid" class="analysis-grid"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    Koreksi LJK Digital — Berjalan di browser dengan sinkronisasi Google Apps Script & penyimpanan lokal (<span class="mono">localStorage</span>).
+  </footer>
+
+  <script>
+    const STORAGE_KEYS = {
+      SUBJECTS: 'ljk_v2_subjects',
+      KEY_PROFILES: 'ljk_v2_key_profiles',
+      LAYOUT_PRESETS: 'ljk_v2_layout_presets',
+      ACTIVE_LAYOUT_ID: 'ljk_v2_active_layout_id',
+      RESULTS: 'ljk_v2_results',
+      CALIBRATION: 'ljk_v2_calibration'
+    };
+
+    const PERMANENT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwk31gkS_zOlIx4Xo-ZHT33a-B14HydM8AJHZzqItfKwfGHOJLEctQcR8kEMS-gMQ/exec';
+    const VALID_GRADES = ['7', '8', '9'];
+    const VALID_TYPES = ['A', 'B'];
+    const OPT_4 = ['A', 'B', 'C', 'D'];
+    const OPT_5 = ['A', 'B', 'C', 'D', 'E'];
+
+    const DEFAULT_SUBJECTS = [
+      'Matematika',
+      'Bahasa Indonesia',
+      'Bahasa Inggris',
+      'IPA',
+      'IPS',
+      'Informatika',
+      'PPKn',
+      'Seni Budaya',
+      'PJOK',
+      'PAI',
+      'Prakarya',
+      'Bahasa Jawa'
+    ];
+
+    function getOptionLabels(optionCount) {
+      return Number(optionCount) === 5 ? OPT_5 : OPT_4;
+    }
+
+    function switchTab(tabName) {
+      const validTabs = ['scan', 'keys', 'layout', 'results'];
+      const targetTab = validTabs.includes(tabName) ? tabName : 'scan';
+
+      validTabs.forEach(t => {
+        const sec = document.getElementById(`section-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== targetTab);
+        if (btn) btn.classList.toggle('active', t === targetTab);
+      });
+
+      if (targetTab !== 'scan') {
+        stopCamera();
+      }
+
+      if (targetTab === 'scan') {
+        syncStudentArraysWithLayoutAndKey();
+        updateLiveScoreBanner();
+        renderParticipantDigitStrip();
+        renderManualAnswerList();
+        renderScanCanvas();
+      } else if (targetTab === 'keys') {
+        populateSubjectDropdowns();
+        renderKeyProfileList();
+        if (!state.editingDraft && state.keyProfiles.length > 0) {
+          loadKeyProfileIntoEditor(state.keyProfiles[0].id);
+        } else {
+          renderKeyEditorGrid();
+        }
+      } else if (targetTab === 'layout') {
+        populateLayoutPresetDropdown();
+        syncLayoutFormWithActive();
+        renderLayoutPreviewCanvas();
+      } else if (targetTab === 'results') {
+        populateResultSubjectFilter();
+        renderResultsSection();
+      }
+    }
+
+    function makeKeyId(grade, subject, type) {
+      return `${grade}__${encodeURIComponent(subject)}__${type}`;
+    }
+
+    function createDefaultKeyProfiles() {
+      const baseA = ['A', 'B', 'C', 'D', 'A', 'C', 'B', 'D', 'A', 'B', 'C', 'D', 'B', 'A', 'C', 'D', 'A', 'B', 'D', 'C', 'A', 'C', 'B', 'D', 'A', 'B', 'C', 'D', 'A', 'C'];
+      const baseB = ['B', 'C', 'D', 'A', 'C', 'A', 'D', 'B', 'C', 'A', 'D', 'B', 'A', 'C', 'D', 'B', 'C', 'A', 'B', 'D', 'C', 'A', 'D', 'B', 'C', 'A', 'D', 'B', 'C', 'A'];
+
+      return [
+        {
+          id: makeKeyId('7', 'Matematika', 'A'),
+          grade: '7',
+          subject: 'Matematika',
+          type: 'A',
+          questionCount: 30,
+          optionCount: 4,
+          answers: baseA.slice(),
+          weights: Array(30).fill(100 / 30),
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: makeKeyId('7', 'Matematika', 'B'),
+          grade: '7',
+          subject: 'Matematika',
+          type: 'B',
+          questionCount: 30,
+          optionCount: 4,
+          answers: baseB.slice(),
+          weights: Array(30).fill(100 / 30),
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: makeKeyId('8', 'IPA', 'A'),
+          grade: '8',
+          subject: 'IPA',
+          type: 'A',
+          questionCount: 30,
+          optionCount: 4,
+          answers: baseA.slice().reverse(),
+          weights: Array(30).fill(100 / 30),
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: makeKeyId('9', 'Bahasa Indonesia', 'A'),
+          grade: '9',
+          subject: 'Bahasa Indonesia',
+          type: 'A',
+          questionCount: 30,
+          optionCount: 4,
+          answers: baseB.slice().reverse(),
+          weights: Array(30).fill(100 / 30),
+          updatedAt: new Date().toISOString()
+        }
+      ];
+    }
+
+    function createDefaultLayoutPresets() {
+      return [
+        {
+          id: 'preset-standard-ljk',
+          name: 'LJK Standar (No. Peserta Atas, Soal Bawah)',
+          participantDigits: 8,
+          questionCount: 30,
+          columns: 2,
+          optionCount: 4,
+          participantZone: { x1: 0.12, y1: 0.22, x2: 0.46, y2: 0.56 },
+          answerZone: { x1: 0.12, y1: 0.59, x2: 0.88, y2: 0.90 }
+        },
+        {
+          id: 'preset-two-column-full',
+          name: 'LJK Kustom (10 Digit & 2 Kolom 40 Soal)',
+          participantDigits: 10,
+          questionCount: 40,
+          columns: 2,
+          optionCount: 5,
+          participantZone: { x1: 0.52, y1: 0.18, x2: 0.88, y2: 0.46 },
+          answerZone: { x1: 0.12, y1: 0.50, x2: 0.88, y2: 0.91 }
+        }
+      ];
+    }
+
+    const state = {
+      subjects: DEFAULT_SUBJECTS.slice(),
+      keyProfiles: [],
+      layoutPresets: [],
+      activeLayoutId: 'preset-standard-ljk',
+      results: [],
+      studentDirectory: [],
+      activeContext: {
+        grade: '7',
+        subject: 'Matematika',
+        type: 'A'
+      },
+      editingKeyId: '',
+      editingDraft: null,
+      participantDigits: [],
+      participantUncertain: [],
+      participantOverrides: [],
+      studentAnswers: [],
+      answerOverrides: [],
+      answerAmbiguous: [],
+      correctionMethod: 'Manual',
+      manualFilter: 'all',
+      sourceImage: null,
+      calibration: {
+        darknessThreshold: 50,
+        contrast: 1.25
+      },
+      cornerPoints: [
+        { x: 0.06, y: 0.08 },
+        { x: 0.94, y: 0.08 },
+        { x: 0.94, y: 0.94 },
+        { x: 0.06, y: 0.94 }
+      ],
+      draggingCornerIndex: -1,
+      cameraStream: null,
+      sheetsWebAppUrl: PERMANENT_SHEETS_URL
+    };
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const div = document.createElement('div');
+      div.className = `toast-item toast-${type}`;
+      div.textContent = message;
+      container.appendChild(div);
+
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transform = 'translateY(-8px)';
+        setTimeout(() => div.remove(), 260);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getActiveLayout() {
+      return state.layoutPresets.find(l => l.id === state.activeLayoutId) || state.layoutPresets[0];
+    }
+
+    function findMatchingKeyProfile(grade, subject, type) {
+      const exact = state.keyProfiles.find(
+        p => p.grade === grade && p.subject === subject && p.type === type
+      );
+      if (exact) return exact;
+
+      const sameSubjGrade = state.keyProfiles.find(p => p.grade === grade && p.subject === subject);
+      if (sameSubjGrade) return sameSubjGrade;
+
+      const sameGrade = state.keyProfiles.find(p => p.grade === grade);
+      if (sameGrade) return sameGrade;
+
+      return state.keyProfiles[0];
+    }
+
+    function loadPersistedData() {
+      try {
+        const rawSubj = localStorage.getItem(STORAGE_KEYS.SUBJECTS);
+        if (rawSubj) {
+          const parsedSubj = JSON.parse(rawSubj);
+          if (Array.isArray(parsedSubj) && parsedSubj.length > 0) {
+            state.subjects = Array.from(new Set([...DEFAULT_SUBJECTS, ...parsedSubj]));
+          }
+        }
+
+        const rawKeys = localStorage.getItem(STORAGE_KEYS.KEY_PROFILES);
+        if (rawKeys) {
+          const parsedKeys = JSON.parse(rawKeys);
+          if (Array.isArray(parsedKeys) && parsedKeys.length > 0) {
+            state.keyProfiles = parsedKeys;
+          }
+        }
+        if (state.keyProfiles.length === 0) {
+          state.keyProfiles = createDefaultKeyProfiles();
+          saveKeyProfilesToStorage();
+        }
+
+        const rawLayouts = localStorage.getItem(STORAGE_KEYS.LAYOUT_PRESETS);
+        if (rawLayouts) {
+          const parsedLayouts = JSON.parse(rawLayouts);
+          if (Array.isArray(parsedLayouts) && parsedLayouts.length > 0) {
+            state.layoutPresets = parsedLayouts;
+          }
+        }
+        if (state.layoutPresets.length === 0) {
+          state.layoutPresets = createDefaultLayoutPresets();
+          saveLayoutPresetsToStorage();
+        }
+
+        const savedLayoutId = localStorage.getItem(STORAGE_KEYS.ACTIVE_LAYOUT_ID);
+        if (savedLayoutId && state.layoutPresets.some(l => l.id === savedLayoutId)) {
+          state.activeLayoutId = savedLayoutId;
+        } else {
+          state.activeLayoutId = state.layoutPresets[0].id;
+        }
+
+        const rawResults = localStorage.getItem(STORAGE_KEYS.RESULTS);
+        if (rawResults) {
+          const parsedResults = JSON.parse(rawResults);
+          if (Array.isArray(parsedResults)) {
+            state.results = parsedResults;
+          }
+        }
+
+        const rawCal = localStorage.getItem(STORAGE_KEYS.CALIBRATION);
+        if (rawCal) {
+          const parsedCal = JSON.parse(rawCal);
+          state.calibration.darknessThreshold = Number(parsedCal.darknessThreshold) || 50;
+          state.calibration.contrast = Number(parsedCal.contrast) || 1.25;
+        }
+      } catch (err) {
+        console.error('Gagal memuat localStorage:', err);
+        state.keyProfiles = createDefaultKeyProfiles();
+        state.layoutPresets = createDefaultLayoutPresets();
+      }
+    }
+
+    function saveSubjectsToStorage() {
+      try { localStorage.setItem(STORAGE_KEYS.SUBJECTS, JSON.stringify(state.subjects)); } catch (e) {}
+    }
+
+    function saveKeyProfilesToStorage() {
+      try { localStorage.setItem(STORAGE_KEYS.KEY_PROFILES, JSON.stringify(state.keyProfiles)); } catch (e) {}
+    }
+
+    function saveLayoutPresetsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.LAYOUT_PRESETS, JSON.stringify(state.layoutPresets));
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_LAYOUT_ID, state.activeLayoutId);
+      } catch (e) {}
+    }
+
+    function saveResultsToStorage() {
+      try { localStorage.setItem(STORAGE_KEYS.RESULTS, JSON.stringify(state.results)); } catch (e) {}
+    }
+
+    function saveCalibrationToStorage() {
+      try { localStorage.setItem(STORAGE_KEYS.CALIBRATION, JSON.stringify(state.calibration)); } catch (e) {}
+    }
+    function safeParseClientJson(val, fallback) {
+      if (Array.isArray(val) || (typeof val === 'object' && val !== null)) {
+        return val;
+      }
+      if (typeof val !== 'string' || !val.trim()) {
+        return fallback;
+      }
+      try {
+        return JSON.parse(val);
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function normalizeGradeValue(val) {
+      const s = String(val ?? '').trim();
+      const match = s.match(/(7|8|9)/);
+      return match ? match[1] : '7';
+    }
+
+    function normalizeTypeValue(val) {
+      const s = String(val ?? '').trim().toUpperCase();
+      if (s === 'B' || s.includes('TIPE B')) return 'B';
+      return 'A';
+    }
+
+    function normalizeSubjectValue(val) {
+      const raw = String(val ?? '').trim();
+      if (!raw) return 'Matematika';
+      const exact = state.subjects.find(s => s.toLowerCase() === raw.toLowerCase());
+      return exact || raw;
+    }
+
+    function populateSubjectDropdowns() {
+      const selects = [
+        { id: 'activeSubjectSelect', all: false },
+        { id: 'scanSubjectSelect', all: false },
+        { id: 'editSubjectSelect', all: false },
+        { id: 'keyFilterSubject', all: true }
+      ];
+
+      selects.forEach(({ id, all }) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = '';
+        if (all) {
+          const optAll = document.createElement('option');
+          optAll.value = 'ALL';
+          optAll.textContent = 'Semua Mapel';
+          el.appendChild(optAll);
+        }
+        state.subjects.forEach(subj => {
+          const opt = document.createElement('option');
+          opt.value = subj;
+          opt.textContent = subj;
+          el.appendChild(opt);
+        });
+        if (prev && Array.from(el.options).some(o => o.value === prev)) {
+          el.value = prev;
+        }
+      });
+
+      if (!state.subjects.includes(state.activeContext.subject)) {
+        state.activeContext.subject = state.subjects[0] || 'Matematika';
+      }
+      const activeSubjEl = document.getElementById('activeSubjectSelect');
+      const scanSubjEl = document.getElementById('scanSubjectSelect');
+      const editSubjEl = document.getElementById('editSubjectSelect');
+      if (activeSubjEl) activeSubjEl.value = state.activeContext.subject;
+      if (scanSubjEl) scanSubjEl.value = state.activeContext.subject;
+      if (editSubjEl) editSubjEl.value = state.activeContext.subject;
+    }
+
+    function syncContextControlsUI() {
+      const g1 = document.getElementById('activeGradeSelect');
+      const s1 = document.getElementById('activeSubjectSelect');
+      const t1 = document.getElementById('activeTypeSelect');
+      const g2 = document.getElementById('scanGradeSelect');
+      const s2 = document.getElementById('scanSubjectSelect');
+      const t2 = document.getElementById('scanTypeSelect');
+
+      if (g1) g1.value = state.activeContext.grade;
+      if (s1) s1.value = state.activeContext.subject;
+      if (t1) t1.value = state.activeContext.type;
+      if (g2) g2.value = state.activeContext.grade;
+      if (s2) s2.value = state.activeContext.subject;
+      if (t2) t2.value = state.activeContext.type;
+
+      const badge = document.getElementById('activeKeyStatusBadge');
+      if (badge) {
+        const exactMatch = state.keyProfiles.some(
+          p => p.grade === state.activeContext.grade &&
+               p.subject === state.activeContext.subject &&
+               p.type === state.activeContext.type
+        );
+        if (exactMatch) {
+          badge.className = 'badge badge-green';
+          badge.textContent = `Kls ${state.activeContext.grade} • Tipe ${state.activeContext.type}`;
+        } else {
+          badge.className = 'badge badge-amber';
+          badge.textContent = `Fallback Kls ${state.activeContext.grade} • Tipe ${state.activeContext.type}`;
+        }
+      }
+    }
+
+    function handleActiveContextChange() {
+      state.activeContext.grade = document.getElementById('activeGradeSelect').value;
+      state.activeContext.subject = document.getElementById('activeSubjectSelect').value;
+      state.activeContext.type = document.getElementById('activeTypeSelect').value;
+      syncContextControlsUI();
+      syncStudentArraysWithLayoutAndKey();
+      updateLiveScoreBanner();
+      renderManualAnswerList();
+      renderScanCanvas();
+    }
+
+    function syncScanContextToActive(field, value) {
+      state.activeContext[field] = value;
+      syncContextControlsUI();
+      syncStudentArraysWithLayoutAndKey();
+      updateLiveScoreBanner();
+      renderManualAnswerList();
+      renderScanCanvas();
+    }
+
+    function syncStudentArraysWithLayoutAndKey() {
+      const layout = getActiveLayout();
+      const keyProf = findMatchingKeyProfile(state.activeContext.grade, state.activeContext.subject, state.activeContext.type);
+      const digitCount = Math.max(1, Number(layout.participantDigits) || 8);
+      const qCount = Math.max(10, Number(keyProf.questionCount) || Number(layout.questionCount) || 30);
+
+      state.participantDigits = Array.from({ length: digitCount }, (_, i) => state.participantDigits[i] || '');
+      state.participantUncertain = Array.from({ length: digitCount }, (_, i) => Boolean(state.participantUncertain[i]));
+      state.participantOverrides = Array.from({ length: digitCount }, (_, i) => Boolean(state.participantOverrides[i]));
+
+      state.studentAnswers = Array.from({ length: qCount }, (_, i) => state.studentAnswers[i] || '');
+      state.answerOverrides = Array.from({ length: qCount }, (_, i) => Boolean(state.answerOverrides[i]));
+      state.answerAmbiguous = Array.from({ length: qCount }, (_, i) => Boolean(state.answerAmbiguous[i]));
+    }
+
+    function getFormattedParticipantNumber() {
+      const raw = state.participantDigits.map(d => (d === '' ? '_' : d)).join('');
+      return raw || '-';
+    }
+
+    function calculateScoreSummary() {
+      const keyProf = findMatchingKeyProfile(state.activeContext.grade, state.activeContext.subject, state.activeContext.type);
+      syncStudentArraysWithLayoutAndKey();
+
+      let correct = 0;
+      let wrong = 0;
+      let blankOrAmbiguous = 0;
+      let totalScore = 0;
+
+      for (let i = 0; i < keyProf.questionCount; i++) {
+        const keyAns = (keyProf.answers[i] || '').toUpperCase();
+        const stuAns = (state.studentAnswers[i] || '').toUpperCase();
+        const isAmb = Boolean(state.answerAmbiguous[i]);
+        const weight = Number(keyProf.weights[i]) || 0;
+
+        if (!stuAns || isAmb) {
+          blankOrAmbiguous++;
+        } else if (stuAns === keyAns) {
+          correct++;
+          totalScore += weight;
+        } else {
+          wrong++;
+        }
+      }
+
+      return {
+        correct,
+        wrong,
+        blankOrAmbiguous,
+        score: Number(totalScore.toFixed(2))
+      };
+    }
+
+    function updateLiveScoreBanner() {
+      const summary = calculateScoreSummary();
+      const partStr = getFormattedParticipantNumber();
+      const hasUncertainDigit = state.participantUncertain.some(Boolean) || state.participantDigits.some(d => d === '');
+
+      const partInput = document.getElementById('detectedParticipantNumberInput');
+      if (partInput && document.activeElement !== partInput) {
+        partInput.value = partStr.replace(/_/g, '');
+      }
+
+      const statPart = document.getElementById('statParticipant');
+      if (statPart) {
+        statPart.textContent = partStr;
+        statPart.style.color = hasUncertainDigit ? 'var(--warning)' : 'var(--text-main)';
+      }
+      document.getElementById('statScore').textContent = summary.score.toFixed(2);
+      document.getElementById('statCorrect').textContent = summary.correct;
+      document.getElementById('statWrong').textContent = summary.wrong;
+      document.getElementById('statBlank').textContent = summary.blankOrAmbiguous;
+      document.getElementById('statMethod').textContent = state.correctionMethod;
+    }
+
+    function resetCurrentCorrection() {
+      syncStudentArraysWithLayoutAndKey();
+      state.participantDigits = state.participantDigits.map(() => '');
+      state.participantUncertain = state.participantUncertain.map(() => false);
+      state.participantOverrides = state.participantOverrides.map(() => false);
+      state.studentAnswers = state.studentAnswers.map(() => '');
+      state.answerOverrides = state.answerOverrides.map(() => false);
+      state.answerAmbiguous = state.answerAmbiguous.map(() => false);
+      state.correctionMethod = 'Manual';
+
+      document.getElementById('studentNameInput').value = '';
+      document.getElementById('quickAnswerStringInput').value = '';
+
+      updateLiveScoreBanner();
+      renderParticipantDigitStrip();
+      renderManualAnswerList();
+      renderScanCanvas();
+      showToast('Data koreksi aktif direset.', 'info');
+    }
+
+    function handleParticipantTextChange(val) {
+      syncStudentArraysWithLayoutAndKey();
+      const digitsOnly = String(val || '').replace(/\D/g, '').slice(0, state.participantDigits.length);
+      for (let i = 0; i < state.participantDigits.length; i++) {
+        state.participantDigits[i] = digitsOnly[i] || '';
+        state.participantUncertain[i] = false;
+        state.participantOverrides[i] = true;
+      }
+      if (state.sourceImage) state.correctionMethod = 'Scan + Fallback';
+
+      const matched = state.studentDirectory.find(s => String(s.no_peserta || '').trim() === digitsOnly);
+      const nameEl = document.getElementById('studentNameInput');
+      if (matched && nameEl && !nameEl.value.trim()) {
+        nameEl.value = matched.nama_siswa || '';
+      }
+
+      updateLiveScoreBanner();
+      renderParticipantDigitStrip();
+    }
+
+    function handleSingleDigitChange(idx, val) {
+      const cleaned = String(val || '').replace(/\D/g, '').slice(-1);
+      state.participantDigits[idx] = cleaned;
+      state.participantUncertain[idx] = false;
+      state.participantOverrides[idx] = true;
+      if (state.sourceImage) state.correctionMethod = 'Scan + Fallback';
+      updateLiveScoreBanner();
+      renderParticipantDigitStrip();
+    }
+
+    function clearParticipantOverrides() {
+      state.participantOverrides = state.participantOverrides.map(() => false);
+      renderParticipantDigitStrip();
+      showToast('Tanda edit digit nomor peserta dibersihkan.', 'info');
+    }
+
+    function renderParticipantDigitStrip() {
+      syncStudentArraysWithLayoutAndKey();
+      const strip = document.getElementById('participantDigitStrip');
+      const countLbl = document.getElementById('participantDigitCountLabel');
+      if (!strip) return;
+      if (countLbl) countLbl.textContent = state.participantDigits.length;
+      strip.innerHTML = '';
+
+      state.participantDigits.forEach((d, idx) => {
+        const isUncertain = Boolean(state.participantUncertain[idx]) || d === '';
+        const isOverride = Boolean(state.participantOverrides[idx]);
+
+        const cell = document.createElement('div');
+        cell.className = `digit-cell ${isOverride ? 'override' : (isUncertain ? 'uncertain' : '')}`;
+
+        const idxSpan = document.createElement('span');
+        idxSpan.className = 'digit-idx';
+        idxSpan.textContent = `D${idx + 1}`;
+
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.inputMode = 'numeric';
+        inp.maxLength = 1;
+        inp.className = 'digit-input';
+        inp.value = d;
+        inp.setAttribute('aria-label', `Digit nomor peserta ke-${idx + 1}`);
+        inp.onchange = e => handleSingleDigitChange(idx, e.target.value);
+
+        cell.appendChild(idxSpan);
+        cell.appendChild(inp);
+        strip.appendChild(cell);
+      });
+    }
+
+    function setManualFilter(mode) {
+      state.manualFilter = mode;
+      document.getElementById('filter-btn-all').className = mode === 'all' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+      document.getElementById('filter-btn-issues').className = mode === 'issues' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+      renderManualAnswerList();
+    }
+
+    function selectManualAnswer(qIdx, optLabel) {
+      syncStudentArraysWithLayoutAndKey();
+      const prev = state.studentAnswers[qIdx];
+      state.studentAnswers[qIdx] = prev === optLabel ? '' : optLabel;
+      state.answerOverrides[qIdx] = true;
+      state.answerAmbiguous[qIdx] = false;
+      state.correctionMethod = state.sourceImage ? 'Scan + Fallback' : 'Manual';
+
+      updateLiveScoreBanner();
+      renderManualAnswerList();
+      renderScanCanvas();
+    }
+
+    function applyQuickAnswerString() {
+      const keyProf = findMatchingKeyProfile(state.activeContext.grade, state.activeContext.subject, state.activeContext.type);
+      const validOpts = getOptionLabels(keyProf.optionCount);
+      const raw = (document.getElementById('quickAnswerStringInput').value || '').toUpperCase().replace(/[^A-E\-]/g, '');
+      if (!raw) {
+        showToast('Masukkan deretan huruf jawaban (misal: ABCD-).', 'warning');
+        return;
+      }
+
+      syncStudentArraysWithLayoutAndKey();
+      let countApplied = 0;
+      for (let i = 0; i < Math.min(raw.length, keyProf.questionCount); i++) {
+        const ch = raw[i];
+        if (ch === '-') {
+          state.studentAnswers[i] = '';
+          state.answerOverrides[i] = true;
+          state.answerAmbiguous[i] = false;
+          countApplied++;
+        } else if (validOpts.includes(ch)) {
+          state.studentAnswers[i] = ch;
+          state.answerOverrides[i] = true;
+          state.answerAmbiguous[i] = false;
+          countApplied++;
+        }
+      }
+
+      state.correctionMethod = state.sourceImage ? 'Scan + Fallback' : 'Manual';
+      updateLiveScoreBanner();
+      renderManualAnswerList();
+      renderScanCanvas();
+      showToast(`${countApplied} nomor jawaban diterapkan.`, 'success');
+    }
+
+    function clearAllAnswerOverrides() {
+      state.answerOverrides = state.answerOverrides.map(() => false);
+      renderManualAnswerList();
+      renderScanCanvas();
+      showToast('Tanda edit manual pada soal dibersihkan.', 'info');
+    }
+
+    function renderManualAnswerList() {
+      const keyProf = findMatchingKeyProfile(state.activeContext.grade, state.activeContext.subject, state.activeContext.type);
+      const opts = getOptionLabels(keyProf.optionCount);
+      syncStudentArraysWithLayoutAndKey();
+
+      const list = document.getElementById('manualAnswerList');
+      if (!list) return;
+      list.innerHTML = '';
+      let shown = 0;
+
+      for (let i = 0; i < keyProf.questionCount; i++) {
+        const keyAns = (keyProf.answers[i] || '').toUpperCase();
+        const stuAns = (state.studentAnswers[i] || '').toUpperCase();
+        const isAmb = Boolean(state.answerAmbiguous[i]);
+        const isOverride = Boolean(state.answerOverrides[i]);
+
+        const isCorrect = Boolean(stuAns && !isAmb && stuAns === keyAns);
+        const isWrong = Boolean(stuAns && !isAmb && stuAns !== keyAns);
+
+        if (state.manualFilter === 'issues' && isCorrect) continue;
+        shown++;
+
+        let rowClass = 'answer-row';
+        let statusTag = '<span class="badge badge-slate">Kosong</span>';
+        if (isAmb) {
+          rowClass += ' is-issue';
+          statusTag = '<span class="badge badge-amber">Ragu/Ganda</span>';
+        } else if (stuAns) {
+          if (isCorrect) {
+            rowClass += ' is-correct';
+            statusTag = '<span class="badge badge-green">Benar</span>';
+          } else {
+            rowClass += ' is-wrong';
+            statusTag = '<span class="badge badge-red">Salah</span>';
+          }
+        }
+
+        const row = document.createElement('div');
+        row.className = rowClass;
+
+        const left = document.createElement('div');
+        left.style.display = 'flex';
+        left.style.alignItems = 'center';
+        left.style.gap = '8px';
+        left.innerHTML = `
+          <span class="q-num-badge">${i + 1}</span>
+          <div>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+              ${statusTag}
+              ${isOverride ? '<span class="badge badge-blue">Manual</span>' : ''}
+            </div>
+            <div style="font-size:0.72rem;color:var(--text-soft)">Kunci: <strong style="color:var(--text-main)">${keyAns}</strong></div>
+          </div>
+        `;
+
+        const group = document.createElement('div');
+        group.className = 'opt-group';
+        opts.forEach(lbl => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `opt-btn ${stuAns === lbl && !isAmb ? 'selected' : ''}`;
+          btn.textContent = lbl;
+          btn.onclick = () => selectManualAnswer(i, lbl);
+          group.appendChild(btn);
+        });
+
+        row.appendChild(left);
+        row.appendChild(group);
+        list.appendChild(row);
+      }
+
+      if (shown === 0) {
+        list.innerHTML = `<div style="text-align:center;padding:24px;font-size:0.8rem;color:var(--text-soft);border:1px dashed var(--border-strong);border-radius:12px">Semua soal pada filter ini sudah benar.</div>`;
+      }
+    }
+
+    async function toggleCamera() {
+      if (state.cameraStream) stopCamera();
+      else await startCamera();
+    }
+
+    async function startCamera(deviceId = '') {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Kamera tidak didukung browser ini. Gunakan Unggah Gambar.', 'warning');
+        return;
+      }
+      try {
+        if (state.cameraStream) {
+          state.cameraStream.getTracks().forEach(t => t.stop());
+        }
+        const constraints = {
+          video: deviceId
+            ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 960 } }
+            : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false
+        };
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        state.cameraStream = stream;
+        document.getElementById('cameraVideo').srcObject = stream;
+        document.getElementById('cameraControlsBox').classList.remove('hidden');
+        document.getElementById('cameraBtnLabel').textContent = 'Kamera Aktif';
+        await populateCameraDevices();
+        showToast('Kamera aktif.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Tidak dapat mengakses kamera. Periksa izin kamera atau unggah gambar.', 'error');
+      }
+    }
+
+    async function populateCameraDevices() {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter(d => d.kind === 'videoinput');
+        const sel = document.getElementById('cameraSelect');
+        const track = state.cameraStream ? state.cameraStream.getVideoTracks()[0] : null;
+        const activeId = track ? track.getSettings().deviceId : '';
+        sel.innerHTML = '';
+        cams.forEach((c, idx) => {
+          const opt = document.createElement('option');
+          opt.value = c.deviceId;
+          opt.textContent = c.label || `Kamera ${idx + 1}`;
+          if (c.deviceId === activeId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      } catch (err) {}
+    }
+
+    async function switchCameraDevice(deviceId) {
+      if (deviceId) await startCamera(deviceId);
+    }
+
+    function stopCamera() {
+      if (state.cameraStream) {
+        state.cameraStream.getTracks().forEach(t => t.stop());
+        state.cameraStream = null;
+      }
+      const vid = document.getElementById('cameraVideo');
+      const box = document.getElementById('cameraControlsBox');
+      const lbl = document.getElementById('cameraBtnLabel');
+      if (vid) vid.srcObject = null;
+      if (box) box.classList.add('hidden');
+      if (lbl) lbl.textContent = 'Buka Kamera';
+    }
+
+    function captureCameraFrame() {
+      const video = document.getElementById('cameraVideo');
+      if (!state.cameraStream || video.readyState < 2) {
+        showToast('Video kamera belum siap.', 'warning');
+        return;
+      }
+      const c = document.createElement('canvas');
+      c.width = video.videoWidth || 1280;
+      c.height = video.videoHeight || 720;
+      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+
+      const img = new Image();
+      img.onload = () => {
+        state.sourceImage = img;
+        document.getElementById('emptyCanvasPlaceholder').classList.add('hidden');
+        stopCamera();
+        runOmrDetection();
+        renderLayoutPreviewCanvas();
+        showToast('Foto LJK diambil dan dipindai.', 'success');
+      };
+      img.src = c.toDataURL('image/png');
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          state.sourceImage = img;
+          document.getElementById('emptyCanvasPlaceholder').classList.add('hidden');
+          runOmrDetection();
+          renderLayoutPreviewCanvas();
+          showToast(`Gambar "${file.name}" dimuat dan dipindai.`, 'success');
+        };
+        img.onerror = () => showToast('File gambar tidak valid.', 'error');
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function handleCalibrationChange() {
+      state.calibration.darknessThreshold = Number(document.getElementById('darknessThresholdSlider').value);
+      state.calibration.contrast = Number(document.getElementById('contrastSlider').value);
+      document.getElementById('darknessThresholdValue').textContent = `${state.calibration.darknessThreshold}%`;
+      document.getElementById('contrastValue').textContent = `${state.calibration.contrast.toFixed(2)}x`;
+      saveCalibrationToStorage();
+      if (state.sourceImage) runOmrDetection();
+    }
+
+    function mapQuadPoint(u, v, width, height) {
+      const [tl, tr, br, bl] = state.cornerPoints.map(p => ({ x: p.x * width, y: p.y * height }));
+      const topX = tl.x + (tr.x - tl.x) * u;
+      const topY = tl.y + (tr.y - tl.y) * u;
+      const botX = bl.x + (br.x - bl.x) * u;
+      const botY = bl.y + (br.y - bl.y) * u;
+      return {
+        x: topX + (botX - topX) * v,
+        y: topY + (botY - topY) * v
+      };
+    }
+
+    function computeCustomLayoutSamplingPoints(width, height) {
+      const layout = getActiveLayout();
+      const keyProf = findMatchingKeyProfile(state.activeContext.grade, state.activeContext.subject, state.activeContext.type);
+
+      const pz = layout.participantZone;
+      const digitCols = Math.max(1, Number(layout.participantDigits) || 8);
+      const participantGrid = [];
+
+      for (let col = 0; col < digitCols; col++) {
+        const u = pz.x1 + ((col + 0.5) / digitCols) * (pz.x2 - pz.x1);
+        const rows = [];
+        for (let digit = 0; digit <= 9; digit++) {
+          const v = pz.y1 + ((digit + 0.5) / 10) * (pz.y2 - pz.y1);
+          const pt = mapQuadPoint(u, v, width, height);
+          rows.push({ digit: String(digit), x: pt.x, y: pt.y });
+        }
+        participantGrid.push({ digitIndex: col, rows });
+      }
+
+      const az = layout.answerZone;
+      const qCount = Math.max(10, Number(keyProf.questionCount) || Number(layout.questionCount) || 30);
+      const cols = Math.max(1, Math.min(3, Number(layout.columns) || 2));
+      const rowsPerCol = Math.ceil(qCount / cols);
+      const optLabels = getOptionLabels(keyProf.optionCount || layout.optionCount || 4);
+      const answerGrid = [];
+
+      for (let q = 0; q < qCount; q++) {
+        const colIdx = Math.floor(q / rowsPerCol);
+        const rowIdx = q % rowsPerCol;
+
+        const colWidthU = (az.x2 - az.x1) / cols;
+        const blockStartU = az.x1 + colIdx * colWidthU;
+        const blockEndU = blockStartU + colWidthU;
+
+        const optStartU = blockStartU + colWidthU * 0.22;
+        const optEndU = blockEndU - colWidthU * 0.03;
+
+        const v = az.y1 + ((rowIdx + 0.5) / rowsPerCol) * (az.y2 - az.y1);
+        const options = optLabels.map((lbl, oIdx) => {
+          const ratio = optLabels.length === 1 ? 0.5 : oIdx / (optLabels.length - 1);
+          const u = optStartU + (optEndU - optStartU) * ratio;
+          const pt = mapQuadPoint(u, v, width, height);
+          return { label: lbl, x: pt.x, y: pt.y };
+        });
+
+        answerGrid.push({ questionIndex: q, options });
+      }
+
+      return { participantGrid, answerGrid, rowsPerCol };
+    }
+
+    function measureCircleDarkness(imageData, width, height, cx, cy, radius) {
+      const data = imageData.data;
+      const rInt = Math.max(3, Math.round(radius));
+      const x0 = Math.max(0, Math.floor(cx - rInt));
+      const x1 = Math.min(width - 1, Math.ceil(cx + rInt));
+      const y0 = Math.max(0, Math.floor(cy - rInt));
+      const y1 = Math.min(height - 1, Math.ceil(cy + rInt));
+
+      let sum = 0;
+      let count = 0;
+      const rSq = rInt * rInt;
+
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const dx = x - cx;
+          const dy = y - cy;
+          if (dx * dx + dy * dy <= rSq) {
+            const idx = (y * width + x) * 4;
+            const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+            sum += ((255 - lum) / 255) * 100;
+            count++;
+          }
+        }
+      }
+      return count > 0 ? sum / count : 0;
+    }
+
+    function runOmrDetection() {
+      const canvas = document.getElementById('scanCanvas');
+      if (!state.sourceImage) {
+        renderScanCanvas();
+        return;
+      }
+
+      syncStudentArraysWithLayoutAndKey();
+      const maxW = 920;
+      const scale = Math.min(1, maxW / state.sourceImage.width);
+      canvas.width = Math.max(480, Math.round(state.sourceImage.width * scale));
+      canvas.height = Math.max(360, Math.round(state.sourceImage.height * scale));
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.filter = `grayscale(100%) contrast(${state.calibration.contrast})`;
+      ctx.drawImage(state.sourceImage, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const { participantGrid, answerGrid, rowsPerCol } = computeCustomLayoutSamplingPoints(canvas.width, canvas.height);
+
+      const layout = getActiveLayout();
+      const pzHeightPx = canvas.height * Math.abs(layout.participantZone.y2 - layout.participantZone.y1);
+      const digitRadius = Math.max(4, Math.min(14, (pzHeightPx / 10) * 0.3));
+
+      const azHeightPx = canvas.height * Math.abs(layout.answerZone.y2 - layout.answerZone.y1);
+      const ansRadius = Math.max(5, Math.min(16, (azHeightPx / Math.max(1, rowsPerCol)) * 0.28));
+
+      const threshold = state.calibration.darknessThreshold;
+
+      participantGrid.forEach(colItem => {
+        const dIdx = colItem.digitIndex;
+        const scores = colItem.rows.map(r => ({
+          digit: r.digit,
+          darkness: measureCircleDarkness(imgData, canvas.width, canvas.height, r.x, r.y, digitRadius)
+        })).sort((a, b) => b.darkness - a.darkness);
+
+        const top1 = scores[0];
+        const top2 = scores[1] || { darkness: 0 };
+
+        let detectedDigit = '';
+        let uncertain = false;
+
+        if (top1 && top1.darkness >= threshold) {
+          if (top2.darkness >= threshold && (top1.darkness - top2.darkness) < 8) {
+            uncertain = true;
+            detectedDigit = top1.digit;
+          } else {
+            detectedDigit = top1.digit;
+          }
+        } else {
+          uncertain = true;
+        }
+
+        if (!state.participantOverrides[dIdx]) {
+          state.participantDigits[dIdx] = detectedDigit;
+          state.participantUncertain[dIdx] = uncertain;
+        }
+      });
+
+      answerGrid.forEach(qItem => {
+        const qIdx = qItem.questionIndex;
+        const scores = qItem.options.map(opt => ({
+          label: opt.label,
+          darkness: measureCircleDarkness(imgData, canvas.width, canvas.height, opt.x, opt.y, ansRadius)
+        })).sort((a, b) => b.darkness - a.darkness);
+
+        const top1 = scores[0];
+        const top2 = scores[1] || { darkness: 0 };
+
+        let chosen = '';
+        let isAmb = false;
+
+        if (top1 && top1.darkness >= threshold) {
+          if (top2.darkness >= threshold && (top1.darkness - top2.darkness) < 9) {
+            isAmb = true;
+            chosen = '';
+          } else {
+            chosen = top1.label;
+          }
+        }
+
+        if (!state.answerOverrides[qIdx]) {
+          state.studentAnswers[qIdx] = chosen;
+          state.answerAmbiguous[qIdx] = isAmb;
+        }
+      });
+
+      const anyManual = state.participantOverrides.some(Boolean) || state.answerOverrides.some(Boolean);
+      state.correctionMethod = anyManual ? 'Scan + Fallback' : 'Kamera/Scan';
+
+      const fullNo = state.participantDigits.join('');
+      const matched = state.studentDirectory.find(s => String(s.no_peserta || '').trim() === fullNo);
+      const nameEl = document.getElementById('studentNameInput');
+      if (matched && nameEl && !nameEl.value.trim()) {
+        nameEl.value = matched.nama_siswa || '';
+      }
+
+      updateLiveScoreBanner();
+      renderParticipantDigitStrip();
+      renderManualAnswerList();
+      renderScanCanvas();
+    }
+
+    function renderScanCanvas() {
+      const canvas = document.getElementById('scanCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      if (!state.sourceImage) {
+        canvas.width = canvas.parentElement.clientWidth || 640;
+        canvas.height = 320;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      const maxW = 920;
+      const scale = Math.min(1, maxW / state.sourceImage.width);
+      canvas.width = Math.max(480, Math.round(state.sourceImage.width * scale));
+      canvas.height = Math.max(360, Math.round(state.sourceImage.height * scale));
+
+      ctx.save();
+      ctx.filter = `grayscale(100%) contrast(${state.calibration.contrast})`;
+      ctx.drawImage(state.sourceImage, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+
+      const showOverlay = document.getElementById('showOverlayCheckbox').checked;
+      const dragCorners = document.getElementById('dragCornersCheckbox').checked;
+      if (!showOverlay && !dragCorners) return;
+
+      syncStudentArraysWithLayoutAndKey();
+      const { participantGrid, answerGrid } = computeCustomLayoutSamplingPoints(canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.beginPath();
+      state.cornerPoints.forEach((pt, i) => {
+        const px = pt.x * canvas.width;
+        const py = pt.y * canvas.height;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.strokeStyle = dragCorners ? '#2563eb' : 'rgba(37,99,235,0.45)';
+      ctx.lineWidth = dragCorners ? 2.5 : 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (showOverlay) {
+        participantGrid.forEach(colItem => {
+          const chosenDigit = state.participantDigits[colItem.digitIndex];
+          colItem.rows.forEach(r => {
+            const isHit = chosenDigit === r.digit;
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, isHit ? 7 : 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = isHit ? 'rgba(37, 99, 235, 0.7)' : 'rgba(37, 99, 235, 0.22)';
+            ctx.fill();
+            ctx.strokeStyle = '#1d4ed8';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          });
+        });
+
+        answerGrid.forEach(qItem => {
+          const qIdx = qItem.questionIndex;
+          const stuAns = (state.studentAnswers[qIdx] || '').toUpperCase();
+          const isOverride = Boolean(state.answerOverrides[qIdx]);
+          const isAmb = Boolean(state.answerAmbiguous[qIdx]);
+
+          qItem.options.forEach(opt => {
+            const isSelected = stuAns === opt.label && !isAmb;
+            ctx.beginPath();
+            ctx.arc(opt.x, opt.y, isSelected ? 8 : 5, 0, Math.PI * 2);
+            if (isSelected) {
+              ctx.fillStyle = isOverride ? 'rgba(225, 29, 72, 0.45)' : 'rgba(16, 185, 129, 0.45)';
+              ctx.strokeStyle = isOverride ? '#e11d48' : '#059669';
+              ctx.lineWidth = 2;
+              ctx.fill();
+              ctx.stroke();
+            } else if (isAmb) {
+              ctx.strokeStyle = '#d97706';
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+            } else {
+              ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          });
+        });
+      }
+
+      if (dragCorners) {
+        const labels = ['TL', 'TR', 'BR', 'BL'];
+        state.cornerPoints.forEach((pt, idx) => {
+          const px = pt.x * canvas.width;
+          const py = pt.y * canvas.height;
+          ctx.beginPath();
+          ctx.arc(px, py, 12, 0, Math.PI * 2);
+          ctx.fillStyle = '#2563eb';
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 9px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labels[idx], px, py);
+        });
+      }
+
+      ctx.restore();
+    }
+
+    function getCanvasRelPos(clientX, clientY) {
+      const canvas = document.getElementById('scanCanvas');
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: Math.max(0.02, Math.min(0.98, (clientX - rect.left) / Math.max(1, rect.width))),
+        y: Math.max(0.02, Math.min(0.98, (clientY - rect.top) / Math.max(1, rect.height)))
+      };
+    }
+
+    function onCanvasDown(clientX, clientY) {
+      if (!document.getElementById('dragCornersCheckbox').checked || !state.sourceImage) return;
+      const pos = getCanvasRelPos(clientX, clientY);
+      let best = -1;
+      let bestDist = 0.065;
+      state.cornerPoints.forEach((pt, idx) => {
+        const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
+        if (d < bestDist) {
+          bestDist = d;
+          best = idx;
+        }
+      });
+      state.draggingCornerIndex = best;
+    }
+
+    function onCanvasMove(clientX, clientY) {
+      if (state.draggingCornerIndex < 0 || !state.sourceImage) return;
+      state.cornerPoints[state.draggingCornerIndex] = getCanvasRelPos(clientX, clientY);
+      renderScanCanvas();
+    }
+
+    function onCanvasUp() {
+      if (state.draggingCornerIndex >= 0) {
+        state.draggingCornerIndex = -1;
+        runOmrDetection();
+      }
+    }
+
+    function loadSampleLjkPrototype() {
+      const layout = getActiveLayout();
+      const keyProf = findMatchingKeyProfile(state.activeContext.grade, state.activeContext.subject, state.activeContext.type);
+      const digitCols = Math.max(1, Number(layout.participantDigits) || 8);
+      const qCount = Math.max(10, Number(keyProf.questionCount) || Number(layout.questionCount) || 30);
+
+      const sampleDigits = '26070108'.padEnd(digitCols, '0').slice(0, digitCols).split('');
+      const sampleAnswers = Array.from({ length: qCount }, (_, i) => {
+        if (i === 4) return '';
+        if (i === 9) return (keyProf.answers[i] === 'A' ? 'B' : 'A');
+        return keyProf.answers[i] || 'A';
+      });
+
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = 900;
+      offCanvas.height = 1200;
+      const ctx = offCanvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, offCanvas.width, offCanvas.height);
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(48, 60, offCanvas.width - 96, offCanvas.height - 120);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText(`PROTOTIPE LJK — KELAS ${state.activeContext.grade} • ${state.activeContext.subject.toUpperCase()} • TIPE ${state.activeContext.type}`, 72, 108);
+
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(`NOMOR PESERTA (${sampleDigits.join('')})`, 72, 235);
+      ctx.fillText('LEMBAR JAWABAN', 72, 680);
+
+      const { participantGrid, answerGrid } = computeCustomLayoutSamplingPoints(offCanvas.width, offCanvas.height);
+      const drawBubble = (x, y, r, label, filled) => {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        if (filled) {
+          ctx.fillStyle = '#111827';
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+        ctx.fillStyle = filled ? '#ffffff' : '#334155';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x, y);
+      };
+
+      participantGrid.forEach(col => {
+        const targetDigit = sampleDigits[col.digitIndex];
+        col.rows.forEach(r => {
+          drawBubble(r.x, r.y, 9, r.digit, r.digit === targetDigit);
+        });
+      });
+
+      answerGrid.forEach(q => {
+        const targetAns = sampleAnswers[q.questionIndex];
+        q.options.forEach(opt => {
+          drawBubble(opt.x, opt.y, 10, opt.label, opt.label === targetAns);
+        });
+      });
+
+      const img = new Image();
+      img.onload = () => {
+        state.sourceImage = img;
+        state.participantOverrides = state.participantOverrides.map(() => false);
+        state.answerOverrides = state.answerOverrides.map(() => false);
+        document.getElementById('emptyCanvasPlaceholder').classList.add('hidden');
+        runOmrDetection();
+        renderLayoutPreviewCanvas();
+        showToast(`Prototipe LJK uji dimuat (No. Peserta: ${sampleDigits.join('')}).`, 'success');
+      };
+      img.src = offCanvas.toDataURL('image/png');
+    }
+
+    function setSheetsStatus(label, badgeClass) {
+      const el = document.getElementById('sheetsStatusBadge');
+      if (!el) return;
+      el.className = `badge ${badgeClass}`;
+      el.textContent = label;
+    }
+
+    async function syncFromGoogleSheets() {
+      const url = (document.getElementById('sheetsWebAppUrlInput').value || state.sheetsWebAppUrl || '').trim();
+      if (!url) {
+        showToast('URL Google Apps Script belum diisi.', 'warning');
+        return;
+      }
+      state.sheetsWebAppUrl = url;
+      setSheetsStatus('Menarik Data...', 'badge-amber');
+
+      try {
+        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=init`);
+        const json = await res.json();
+        if (!json || json.ok === false) {
+          throw new Error((json && json.error) || 'Respons Apps Script tidak valid.');
+        }
+
+        if (Array.isArray(json.siswa)) {
+          state.studentDirectory = json.siswa;
+        }
+
+        if (Array.isArray(json.kunci) && json.kunci.length > 0) {
+          state.keyProfiles = json.kunci.map(k => {
+            const grade = normalizeGradeValue(k.jenjang ?? k.grade);
+            const rawSubject = String(k.mapel ?? k.subject ?? 'Matematika').trim() || 'Matematika';
+            if (!state.subjects.some(s => s.toLowerCase() === rawSubject.toLowerCase())) {
+              state.subjects.push(rawSubject);
+            }
+            const subject = normalizeSubjectValue(rawSubject);
+            const type = normalizeTypeValue(k.tipe_soal ?? k.type);
+
+            const parsedAnswers = safeParseClientJson(k.kunci_json ?? k.answers, []);
+            const answersList = Array.isArray(parsedAnswers)
+              ? parsedAnswers.map(a => String(a ?? '').trim().toUpperCase())
+              : String(parsedAnswers || '').toUpperCase().replace(/[^A-E]/g, '').split('');
+
+            const qCount = Math.max(10, Math.min(60, Number(k.jumlah_soal ?? k.questionCount) || answersList.length || 30));
+            const opts = String(k.opsi || 'A,B,C,D').split(',').map(s => s.trim()).filter(Boolean);
+            const optCount = opts.length === 5 ? 5 : 4;
+            const validOpts = getOptionLabels(optCount);
+            const bobotPerSoal = Number(k.bobot) || (100 / Math.max(1, qCount));
+
+            return {
+              id: makeKeyId(grade, subject, type),
+              grade,
+              subject,
+              type,
+              questionCount: qCount,
+              optionCount: optCount,
+              answers: Array.from({ length: qCount }, (_, i) => {
+                const candidate = answersList[i] || validOpts[0];
+                return validOpts.includes(candidate) ? candidate : validOpts[0];
+              }),
+              weights: Array.from({ length: qCount }, () => bobotPerSoal),
+              updatedAt: k.updated_at || new Date().toISOString()
+            };
+          });
+
+          saveSubjectsToStorage();
+          saveKeyProfilesToStorage();
+          populateSubjectDropdowns();
+          syncContextControlsUI();
+
+          const currentMatch = findMatchingKeyProfile(
+            state.activeContext.grade,
+            state.activeContext.subject,
+            state.activeContext.type
+          );
+          if (currentMatch) {
+            loadKeyProfileIntoEditor(currentMatch.id);
+          }
+          renderKeyProfileList();
+        }
+
+        if (Array.isArray(json.format) && json.format.length > 0) {
+          const mappedLayouts = json.format.map((f, idx) => {
+            const pz = f.zona_peserta_json || {};
+            const az = f.zona_jawaban_json || {};
+            const opts = String(f.opsi || 'A,B,C,D').split(',').map(s => s.trim()).filter(Boolean);
+            return {
+              id: String(f.id_format || `sheet-fmt-${idx + 1}`),
+              name: String(f.nama_format || `Format Sheets ${idx + 1}`),
+              participantDigits: Number(f.digit_peserta) || 8,
+              questionCount: Number(f.jumlah_soal) || 30,
+              columns: Number(f.kolom_soal) || 2,
+              optionCount: opts.length === 5 ? 5 : 4,
+              participantZone: {
+                x1: Number(pz.x1 ?? pz.x ?? 0.12),
+                y1: Number(pz.y1 ?? pz.y ?? 0.22),
+                x2: Number(pz.x2 ?? ((pz.x ?? 0.12) + (pz.w ?? 0.34))),
+                y2: Number(pz.y2 ?? ((pz.y ?? 0.22) + (pz.h ?? 0.34)))
+              },
+              answerZone: {
+                x1: Number(az.x1 ?? az.x ?? 0.12),
+                y1: Number(az.y1 ?? az.y ?? 0.59),
+                x2: Number(az.x2 ?? ((az.x ?? 0.12) + (az.w ?? 0.76))),
+                y2: Number(az.y2 ?? ((az.y ?? 0.59) + (az.h ?? 0.31)))
+              }
+            };
+          });
+
+          state.layoutPresets = mappedLayouts;
+          state.activeLayoutId = mappedLayouts[0].id;
+          saveLayoutPresetsToStorage();
+        }
+
+        setSheetsStatus('Sheets Terhubung', 'badge-green');
+        syncStudentArraysWithLayoutAndKey();
+        updateLiveScoreBanner();
+        renderParticipantDigitStrip();
+        renderManualAnswerList();
+        renderScanCanvas();
+        showToast(`Sinkronisasi berhasil (${json.kunci ? json.kunci.length : 0} kunci, ${json.siswa ? json.siswa.length : 0} siswa).`, 'success');
+      } catch (err) {
+        console.error(err);
+        setSheetsStatus('Mode Lokal / Cek Deploy', 'badge-amber');
+        showToast(`Gagal tarik data Sheets: ${err.message}`, 'warning');
+      }
+    }
+
+    async function sendRekapRowToSheets(record) {
+      const url = (document.getElementById('sheetsWebAppUrlInput').value || state.sheetsWebAppUrl || '').trim();
+      if (!url) return false;
+
+      const detailArr = (record.keyAnswers || []).map((kAns, idx) => {
+        const sAns = (record.answers && record.answers[idx]) || '';
+        const isAmb = Boolean(record.answerAmbiguous && record.answerAmbiguous[idx]);
+        return {
+          no: idx + 1,
+          jawab: isAmb ? 'RAGU' : (sAns || ''),
+          kunci: kAns,
+          benar: Boolean(sAns && !isAmb && sAns === kAns)
+        };
+      });
+
+      const payload = {
+        action: 'save_rekap',
+        data: {
+          timestamp: record.createdAt || new Date().toISOString(),
+          no_peserta: record.participantNumber,
+          nama_siswa: record.studentName,
+          jenjang: record.grade,
+          kelas: record.kelas || '',
+          mapel: record.subject,
+          tipe_soal: `Tipe ${record.type}`,
+          benar: record.correct,
+          salah: record.wrong,
+          kosong: record.blankOrAmbiguous,
+          perlu_cek: record.blankOrAmbiguous,
+          nilai: record.score,
+          detail_jawaban_json: detailArr,
+          status_koreksi: String(record.method || '').toLowerCase().includes('fallback') ? 'Fallback Manual' : 'Otomatis'
+        }
+      };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!json || json.ok === false) {
+        throw new Error((json && json.error) || 'Gagal menyimpan ke Google Sheets.');
+      }
+      return true;
+    }
+
+    async function pushResultsToGoogleSheets() {
+      const filtered = getFilteredResults();
+      if (filtered.length === 0) {
+        showToast('Tidak ada rekap hasil terfilter untuk dikirim.', 'warning');
+        return;
+      }
+
+      setSheetsStatus('Mengirim...', 'badge-amber');
+      let sent = 0;
+      try {
+        for (const rec of filtered) {
+          await sendRekapRowToSheets(rec);
+          sent++;
+        }
+        setSheetsStatus('Sheets Terhubung', 'badge-green');
+        showToast(`${sent} baris rekap berhasil dikirim ke tab Rekap_Hasil.`, 'success');
+      } catch (err) {
+        console.error(err);
+        setSheetsStatus('Gagal Kirim', 'badge-red');
+        showToast(`Terkirim ${sent}/${filtered.length}: ${err.message}`, 'error');
+      }
+    }
+
+    async function saveStudentResult() {
+      const keyProf = findMatchingKeyProfile(state.activeContext.grade, state.activeContext.subject, state.activeContext.type);
+      syncStudentArraysWithLayoutAndKey();
+
+      const partNum = (document.getElementById('detectedParticipantNumberInput').value || '').trim();
+      const matchedStudent = state.studentDirectory.find(s => String(s.no_peserta || '').trim() === partNum);
+      const stuName = (document.getElementById('studentNameInput').value || '').trim() || (matchedStudent && matchedStudent.nama_siswa) || '';
+
+      if (!partNum && !stuName) {
+        showToast('Isi atau deteksi minimal Nomor Peserta atau Nama Siswa.', 'warning');
+        return;
+      }
+
+      const summary = calculateScoreSummary();
+      const record = {
+        id: `res-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        participantNumber: partNum || '-',
+        studentName: stuName || `Peserta ${partNum || '-'}`,
+        kelas: matchedStudent ? matchedStudent.kelas : '',
+        grade: state.activeContext.grade,
+        subject: state.activeContext.subject,
+        type: state.activeContext.type,
+        answers: state.studentAnswers.slice(),
+        keyAnswers: keyProf.answers.slice(),
+        answerAmbiguous: state.answerAmbiguous.slice(),
+        correct: summary.correct,
+        wrong: summary.wrong,
+        blankOrAmbiguous: summary.blankOrAmbiguous,
+        score: summary.score,
+        method: state.correctionMethod,
+        createdAt: new Date().toISOString()
+      };
+
+      state.results.unshift(record);
+      saveResultsToStorage();
+      showToast(`Hasil No. Peserta ${record.participantNumber} (${record.score.toFixed(2)}) disimpan lokal.`, 'success');
+
+      try {
+        await sendRekapRowToSheets(record);
+        setSheetsStatus('Sheets Terhubung', 'badge-green');
+        showToast('Tersinkronisasi otomatis ke tab Rekap_Hasil Google Sheets.', 'success');
+      } catch (err) {
+        console.warn('Sinkronisasi Sheets tertunda:', err);
+        setSheetsStatus('Tersimpan Lokal', 'badge-amber');
+      }
+    }
+
+    function addCustomSubject() {
+      const input = document.getElementById('newSubjectNameInput');
+      const name = (input.value || '').trim();
+      if (!name) {
+        showToast('Masukkan nama mata pelajaran terlebih dahulu.', 'warning');
+        return;
+      }
+      if (!state.subjects.some(s => s.toLowerCase() === name.toLowerCase())) {
+        state.subjects.push(name);
+        saveSubjectsToStorage();
+        populateSubjectDropdowns();
+      }
+      document.getElementById('editSubjectSelect').value = name;
+      input.value = '';
+      showToast(`Mapel "${name}" ditambahkan ke pilihan.`, 'success');
+    }
+
+    function renderKeyProfileList() {
+      const fGrade = document.getElementById('keyFilterGrade').value;
+      const fSubj = document.getElementById('keyFilterSubject').value;
+      const fType = document.getElementById('keyFilterType').value;
+
+      const list = document.getElementById('keyProfileList');
+      if (!list) return;
+      list.innerHTML = '';
+
+      const items = state.keyProfiles.filter(p => {
+        const okG = fGrade === 'ALL' || p.grade === fGrade;
+        const okS = fSubj === 'ALL' || p.subject === fSubj;
+        const okT = fType === 'ALL' || p.type === fType;
+        return okG && okS && okT;
+      });
+
+      if (items.length === 0) {
+        list.innerHTML = `<div style="text-align:center;padding:24px;font-size:0.8rem;color:var(--text-soft);border:1px dashed var(--border-strong);border-radius:12px">Tidak ada kunci jawaban pada filter ini.</div>`;
+        return;
+      }
+
+      items.forEach(p => {
+        const isEditing = p.id === state.editingKeyId;
+        const isCurrentContext =
+          p.grade === state.activeContext.grade &&
+          p.subject === state.activeContext.subject &&
+          p.type === state.activeContext.type;
+
+        const card = document.createElement('div');
+        card.className = `profile-card ${isEditing ? 'editing' : ''}`;
+        card.onclick = () => loadKeyProfileIntoEditor(p.id);
+
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <div>
+              <div style="font-size:0.88rem;font-weight:700;color:var(--text-main)">${escapeHtml(p.subject)}</div>
+              <div style="font-size:0.75rem;color:var(--text-muted)">Kelas ${escapeHtml(p.grade)} • <strong>Tipe ${escapeHtml(p.type)}</strong> • ${p.questionCount} Soal</div>
+            </div>
+            ${isCurrentContext ? '<span class="badge badge-green">Aktif</span>' : ''}
+          </div>
+          <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); applyKeyProfileToActiveContext('${p.id}')">Gunakan di Scan</button>
+            <span style="font-size:0.72rem;color:var(--text-soft)">Edit →</span>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function applyKeyProfileToActiveContext(profileId) {
+      const p = state.keyProfiles.find(item => item.id === profileId);
+      if (!p) return;
+      state.activeContext = { grade: p.grade, subject: p.subject, type: p.type };
+      syncContextControlsUI();
+      syncStudentArraysWithLayoutAndKey();
+      updateLiveScoreBanner();
+      renderManualAnswerList();
+      renderKeyProfileList();
+      showToast(`Konteks aktif: Kelas ${p.grade} • ${p.subject} • Tipe ${p.type}.`, 'info');
+    }
+
+    function loadKeyProfileIntoEditor(profileId) {
+      const p = state.keyProfiles.find(item => item.id === profileId) || state.keyProfiles[0];
+      if (!p) return;
+
+      state.editingKeyId = p.id;
+      state.editingDraft = {
+        id: p.id,
+        grade: VALID_GRADES.includes(String(p.grade)) ? String(p.grade) : '7',
+        subject: p.subject || state.subjects[0],
+        type: VALID_TYPES.includes(String(p.type)) ? String(p.type) : 'A',
+        questionCount: Number(p.questionCount) || 30,
+        optionCount: Number(p.optionCount) || 4,
+        answers: p.answers.slice(),
+        weights: p.weights.slice()
+      };
+
+      document.getElementById('keyEditorHeading').textContent =
+        `Edit Kunci: Kelas ${state.editingDraft.grade} • ${state.editingDraft.subject} • Tipe ${state.editingDraft.type}`;
+      document.getElementById('editGradeSelect').value = state.editingDraft.grade;
+      document.getElementById('editSubjectSelect').value = state.editingDraft.subject;
+      document.getElementById('editTypeSelect').value = state.editingDraft.type;
+      document.getElementById('editQuestionCountInput').value = state.editingDraft.questionCount;
+      document.getElementById('editOptionCountSelect').value = String(state.editingDraft.optionCount);
+      document.getElementById('bulkKeyInput').value = '';
+
+      renderKeyProfileList();
+      renderKeyEditorGrid();
+    }
+
+    function createNewKeyProfile() {
+      const qCount = 30;
+      const optCount = 4;
+      const grade = state.activeContext.grade || '7';
+      const subject = state.activeContext.subject || state.subjects[0];
+      const type = state.activeContext.type || 'A';
+
+      state.editingKeyId = `draft-${Date.now()}`;
+      state.editingDraft = {
+        id: state.editingKeyId,
+        grade,
+        subject,
+        type,
+        questionCount: qCount,
+        optionCount: optCount,
+        answers: Array(qCount).fill('A'),
+        weights: Array(qCount).fill(100 / qCount)
+      };
+
+      document.getElementById('keyEditorHeading').textContent = 'Buat Kunci Jawaban Baru (Jenjang 7/8/9, Mapel & Tipe A/B)';
+      document.getElementById('editGradeSelect').value = grade;
+      document.getElementById('editSubjectSelect').value = subject;
+      document.getElementById('editTypeSelect').value = type;
+      document.getElementById('editQuestionCountInput').value = qCount;
+      document.getElementById('editOptionCountSelect').value = String(optCount);
+
+      renderKeyProfileList();
+      renderKeyEditorGrid();
+    }
+
+    function duplicateEditingProfile() {
+      if (!state.editingDraft) return;
+      const nextType = state.editingDraft.type === 'A' ? 'B' : 'A';
+      state.editingDraft.type = nextType;
+      document.getElementById('editTypeSelect').value = nextType;
+      document.getElementById('keyEditorHeading').textContent =
+        `Duplikasi Kunci: Kelas ${state.editingDraft.grade} • ${state.editingDraft.subject} • Tipe ${nextType}`;
+      renderKeyEditorGrid();
+      showToast(`Tipe soal diubah menjadi Tipe ${nextType}. Klik "Simpan Kunci" untuk menyimpan.`, 'info');
+    }
+
+    function handleKeyStructureChange() {
+      if (!state.editingDraft) return;
+      let qCount = parseInt(document.getElementById('editQuestionCountInput').value, 10);
+      if (isNaN(qCount) || qCount < 10) qCount = 10;
+      if (qCount > 60) qCount = 60;
+      document.getElementById('editQuestionCountInput').value = qCount;
+
+      const optCount = Number(document.getElementById('editOptionCountSelect').value) || 4;
+      const validOpts = getOptionLabels(optCount);
+
+      state.editingDraft.questionCount = qCount;
+      state.editingDraft.optionCount = optCount;
+      state.editingDraft.answers = Array.from({ length: qCount }, (_, i) => {
+        const cur = (state.editingDraft.answers[i] || 'A').toUpperCase();
+        return validOpts.includes(cur) ? cur : validOpts[0];
+      });
+      state.editingDraft.weights = Array.from({ length: qCount }, (_, i) => {
+        const w = Number(state.editingDraft.weights[i]);
+        return !isNaN(w) && w >= 0 ? w : (100 / qCount);
+      });
+
+      renderKeyEditorGrid();
+    }
+
+    function equalizeWeights() {
+      if (!state.editingDraft) return;
+      const count = state.editingDraft.questionCount;
+      const each = Number((100 / count).toFixed(4));
+      state.editingDraft.weights = Array(count).fill(each);
+      renderKeyEditorGrid();
+      showToast('Bobot tiap soal diratakan (total 100).', 'info');
+    }
+
+    function applyBulkKeys() {
+      if (!state.editingDraft) return;
+      const raw = (document.getElementById('bulkKeyInput').value || '').toUpperCase().replace(/[^A-E]/g, '');
+      const validOpts = getOptionLabels(state.editingDraft.optionCount);
+      if (!raw) {
+        showToast('Masukkan huruf kunci jawaban (A–D atau A–E).', 'warning');
+        return;
+      }
+      let count = 0;
+      for (let i = 0; i < Math.min(raw.length, state.editingDraft.questionCount); i++) {
+        if (validOpts.includes(raw[i])) {
+          state.editingDraft.answers[i] = raw[i];
+          count++;
+        }
+      }
+      renderKeyEditorGrid();
+      showToast(`${count} kunci soal diperbarui.`, 'success');
+    }
+
+    function renderKeyEditorGrid() {
+      if (!state.editingDraft) return;
+      const d = state.editingDraft;
+      const opts = getOptionLabels(d.optionCount);
+      const grid = document.getElementById('keyEditorGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      let weightSum = 0;
+      for (let i = 0; i < d.questionCount; i++) {
+        const ans = (d.answers[i] || opts[0]).toUpperCase();
+        const w = Number(d.weights[i]) || 0;
+        weightSum += w;
+
+        const item = document.createElement('div');
+        item.className = 'key-item';
+
+        const left = document.createElement('div');
+        left.style.display = 'flex';
+        left.style.alignItems = 'center';
+        left.style.gap = '6px';
+        left.innerHTML = `<span class="q-num-badge" style="width:24px;height:24px;font-size:0.72rem">${i + 1}</span>`;
+
+        const wInput = document.createElement('input');
+        wInput.type = 'number';
+        wInput.step = '0.01';
+        wInput.min = '0';
+        wInput.className = 'weight-input';
+        wInput.value = Number(w.toFixed(2));
+        wInput.setAttribute('aria-label', `Bobot soal nomor ${i + 1}`);
+        wInput.onchange = e => {
+          const val = parseFloat(e.target.value);
+          d.weights[i] = !isNaN(val) && val >= 0 ? val : 0;
+          renderKeyEditorGrid();
+        };
+        left.appendChild(wInput);
+
+        const optGroup = document.createElement('div');
+        optGroup.className = 'opt-group';
+        optGroup.style.gap = '3px';
+        opts.forEach(lbl => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `key-opt-btn ${ans === lbl ? 'active' : ''}`;
+          btn.textContent = lbl;
+          btn.onclick = () => {
+            d.answers[i] = lbl;
+            renderKeyEditorGrid();
+          };
+          optGroup.appendChild(btn);
+        });
+
+        item.appendChild(left);
+        item.appendChild(optGroup);
+        grid.appendChild(item);
+      }
+
+      const totalBadge = document.getElementById('totalWeightBadge');
+      if (totalBadge) {
+        totalBadge.textContent = `Total Bobot: ${weightSum.toFixed(2)}`;
+      }
+    }
+
+    async function sendKeyProfileToSheets(profileObj) {
+      const url = (document.getElementById('sheetsWebAppUrlInput').value || state.sheetsWebAppUrl || '').trim();
+      if (!url) return false;
+
+      const validOpts = getOptionLabels(profileObj.optionCount);
+      const avgWeight = profileObj.weights && profileObj.weights.length > 0
+        ? Number((profileObj.weights.reduce((a, b) => a + (Number(b) || 0), 0) / profileObj.weights.length).toFixed(4))
+        : Number((100 / Math.max(1, profileObj.questionCount)).toFixed(4));
+
+      const payload = {
+        action: 'save_kunci',
+        data: {
+          id_kunci: `KUNCI_${profileObj.grade}_${String(profileObj.subject).toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_${profileObj.type}`,
+          jenjang: String(profileObj.grade),
+          mapel: String(profileObj.subject),
+          tipe_soal: `Tipe ${profileObj.type}`,
+          jumlah_soal: Number(profileObj.questionCount),
+          opsi: validOpts.join(','),
+          bobot: avgWeight,
+          kunci_json: profileObj.answers.slice(0, profileObj.questionCount),
+          updated_at: profileObj.updatedAt || new Date().toISOString()
+        }
+      };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!json || json.ok === false) {
+        throw new Error((json && json.error) || 'Gagal menyimpan kunci jawaban ke Google Sheets.');
+      }
+      return true;
+    }
+
+    async function saveEditingProfile() {
+      if (!state.editingDraft) return;
+      const grade = document.getElementById('editGradeSelect').value;
+      const subject = document.getElementById('editSubjectSelect').value;
+      const type = document.getElementById('editTypeSelect').value;
+
+      if (!VALID_GRADES.includes(grade) || !VALID_TYPES.includes(type) || !subject) {
+        showToast('Pastikan Jenjang (7/8/9), Mapel, dan Tipe Soal (A/B) sudah dipilih.', 'warning');
+        return;
+      }
+
+      const id = makeKeyId(grade, subject, type);
+      const savedObj = {
+        id,
+        grade,
+        subject,
+        type,
+        questionCount: state.editingDraft.questionCount,
+        optionCount: state.editingDraft.optionCount,
+        answers: state.editingDraft.answers.slice(),
+        weights: state.editingDraft.weights.slice(),
+        updatedAt: new Date().toISOString()
+      };
+
+      const existingIdx = state.keyProfiles.findIndex(p => p.id === id);
+      if (existingIdx >= 0) {
+        state.keyProfiles[existingIdx] = savedObj;
+      } else {
+        state.keyProfiles.push(savedObj);
+      }
+
+      state.editingKeyId = id;
+      state.editingDraft = JSON.parse(JSON.stringify(savedObj));
+      state.activeContext = { grade, subject, type };
+
+      saveKeyProfilesToStorage();
+      syncContextControlsUI();
+      renderKeyProfileList();
+      syncStudentArraysWithLayoutAndKey();
+      updateLiveScoreBanner();
+      renderManualAnswerList();
+      showToast(`Kunci Kelas ${grade} • ${subject} • Tipe ${type} tersimpan lokal.`, 'success');
+
+      setSheetsStatus('Menyimpan Kunci...', 'badge-amber');
+      try {
+        await sendKeyProfileToSheets(savedObj);
+        setSheetsStatus('Sheets Terhubung', 'badge-green');
+        showToast('Perubahan kunci jawaban berhasil disimpan ke tab Kunci_Jawaban di Google Sheets.', 'success');
+      } catch (err) {
+        console.error(err);
+        setSheetsStatus('Gagal Simpan Kunci', 'badge-red');
+        showToast(`Simpan ke Sheets gagal: ${err.message}`, 'error');
+      }
+    }
+
+    function deleteEditingProfile() {
+      if (state.keyProfiles.length <= 1) {
+        showToast('Minimal harus ada 1 kunci jawaban tersimpan.', 'warning');
+        return;
+      }
+      if (!state.editingDraft) return;
+      const targetId = state.editingDraft.id;
+      state.keyProfiles = state.keyProfiles.filter(p => p.id !== targetId);
+      saveKeyProfilesToStorage();
+
+      const fallback = findMatchingKeyProfile(state.activeContext.grade, state.activeContext.subject, state.activeContext.type);
+      loadKeyProfileIntoEditor(fallback.id);
+      showToast('Kunci jawaban dihapus.', 'info');
+    }
+
+    function exportAllJson() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        subjects: state.subjects,
+        keyProfiles: state.keyProfiles,
+        layoutPresets: state.layoutPresets,
+        results: state.results
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-ljk-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON berhasil diunduh.', 'success');
+    }
+
+    function importAllJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.keyProfiles) || parsed.keyProfiles.length === 0) {
+            throw new Error('Format JSON tidak memuat kunci jawaban.');
+          }
+          if (Array.isArray(parsed.subjects)) {
+            state.subjects = Array.from(new Set([...DEFAULT_SUBJECTS, ...parsed.subjects]));
+            saveSubjectsToStorage();
+            populateSubjectDropdowns();
+          }
+          state.keyProfiles = parsed.keyProfiles;
+          saveKeyProfilesToStorage();
+
+          if (Array.isArray(parsed.layoutPresets) && parsed.layoutPresets.length > 0) {
+            state.layoutPresets = parsed.layoutPresets;
+            state.activeLayoutId = state.layoutPresets[0].id;
+            saveLayoutPresetsToStorage();
+          }
+          if (Array.isArray(parsed.results)) {
+            state.results = parsed.results;
+            saveResultsToStorage();
+          }
+
+          loadKeyProfileIntoEditor(state.keyProfiles[0].id);
+          showToast('Data JSON berhasil diimpor.', 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal mengimpor file JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function populateLayoutPresetDropdown() {
+      const sel = document.getElementById('layoutPresetSelect');
+      if (!sel) return;
+      sel.innerHTML = '';
+      state.layoutPresets.forEach(lp => {
+        const opt = document.createElement('option');
+        opt.value = lp.id;
+        opt.textContent = lp.name;
+        if (lp.id === state.activeLayoutId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function loadSelectedLayoutPreset(id) {
+      if (!state.layoutPresets.some(l => l.id === id)) return;
+      state.activeLayoutId = id;
+      saveLayoutPresetsToStorage();
+      syncLayoutFormWithActive();
+      syncStudentArraysWithLayoutAndKey();
+      renderParticipantDigitStrip();
+      renderScanCanvas();
+      renderLayoutPreviewCanvas();
+      showToast('Preset format LJK dimuat.', 'info');
+    }
+
+    function createNewLayoutPreset() {
+      const current = getActiveLayout();
+      const newPreset = {
+        ...JSON.parse(JSON.stringify(current)),
+        id: `preset-${Date.now()}`,
+        name: `${current.name} (Salinan)`
+      };
+      state.layoutPresets.push(newPreset);
+      state.activeLayoutId = newPreset.id;
+      saveLayoutPresetsToStorage();
+      populateLayoutPresetDropdown();
+      syncLayoutFormWithActive();
+      renderLayoutPreviewCanvas();
+      showToast('Preset format LJK baru dibuat.', 'info');
+    }
+
+    function syncLayoutFormWithActive() {
+      const lp = getActiveLayout();
+      if (!lp) return;
+      document.getElementById('layoutNameInput').value = lp.name;
+      document.getElementById('participantDigitsInput').value = lp.participantDigits;
+      document.getElementById('layoutQuestionCountInput').value = lp.questionCount;
+      document.getElementById('layoutColumnsInput').value = lp.columns;
+      document.getElementById('layoutOptionCountSelect').value = String(lp.optionCount || 4);
+
+      document.getElementById('pzX1').value = lp.participantZone.x1;
+      document.getElementById('pzY1').value = lp.participantZone.y1;
+      document.getElementById('pzX2').value = lp.participantZone.x2;
+      document.getElementById('pzY2').value = lp.participantZone.y2;
+
+      document.getElementById('azX1').value = lp.answerZone.x1;
+      document.getElementById('azY1').value = lp.answerZone.y1;
+      document.getElementById('azX2').value = lp.answerZone.x2;
+      document.getElementById('azY2').value = lp.answerZone.y2;
+    }
+
+    function handleLayoutConfigChange() {
+      const lp = getActiveLayout();
+      let digits = parseInt(document.getElementById('participantDigitsInput').value, 10);
+      if (isNaN(digits) || digits < 1) digits = 1;
+      if (digits > 14) digits = 14;
+      document.getElementById('participantDigitsInput').value = digits;
+
+      let qCount = parseInt(document.getElementById('layoutQuestionCountInput').value, 10);
+      if (isNaN(qCount) || qCount < 10) qCount = 10;
+      if (qCount > 60) qCount = 60;
+      document.getElementById('layoutQuestionCountInput').value = qCount;
+
+      let cols = parseInt(document.getElementById('layoutColumnsInput').value, 10);
+      if (isNaN(cols) || cols < 1) cols = 1;
+      if (cols > 3) cols = 3;
+      document.getElementById('layoutColumnsInput').value = cols;
+
+      lp.participantDigits = digits;
+      lp.questionCount = qCount;
+      lp.columns = cols;
+      lp.optionCount = Number(document.getElementById('layoutOptionCountSelect').value) || 4;
+
+      syncStudentArraysWithLayoutAndKey();
+      renderParticipantDigitStrip();
+      renderLayoutPreviewCanvas();
+      renderScanCanvas();
+    }
+
+    function clamp01(val, fallback) {
+      const n = parseFloat(val);
+      if (isNaN(n)) return fallback;
+      return Math.max(0, Math.min(1, Number(n.toFixed(2))));
+    }
+
+    function handleZoneBoxInput() {
+      const lp = getActiveLayout();
+      lp.participantZone = {
+        x1: clamp01(document.getElementById('pzX1').value, lp.participantZone.x1),
+        y1: clamp01(document.getElementById('pzY1').value, lp.participantZone.y1),
+        x2: clamp01(document.getElementById('pzX2').value, lp.participantZone.x2),
+        y2: clamp01(document.getElementById('pzY2').value, lp.participantZone.y2)
+      };
+      lp.answerZone = {
+        x1: clamp01(document.getElementById('azX1').value, lp.answerZone.x1),
+        y1: clamp01(document.getElementById('azY1').value, lp.answerZone.y1),
+        x2: clamp01(document.getElementById('azX2').value, lp.answerZone.x2),
+        y2: clamp01(document.getElementById('azY2').value, lp.answerZone.y2)
+      };
+      renderLayoutPreviewCanvas();
+      renderScanCanvas();
+    }
+
+    function saveCurrentLayoutPreset() {
+      const lp = getActiveLayout();
+      lp.name = (document.getElementById('layoutNameInput').value || '').trim() || 'Format LJK Kustom';
+      handleLayoutConfigChange();
+      handleZoneBoxInput();
+      saveLayoutPresetsToStorage();
+      populateLayoutPresetDropdown();
+      if (state.sourceImage) runOmrDetection();
+      showToast(`Format LJK "${lp.name}" tersimpan.`, 'success');
+    }
+
+    function renderLayoutPreviewCanvas() {
+      const canvas = document.getElementById('layoutPreviewCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.parentElement.clientWidth || 680;
+      const h = 440;
+      canvas.width = w;
+      canvas.height = h;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+
+      if (state.sourceImage) {
+        const scale = Math.min(w / state.sourceImage.width, h / state.sourceImage.height);
+        const dw = state.sourceImage.width * scale;
+        const dh = state.sourceImage.height * scale;
+        ctx.drawImage(state.sourceImage, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      } else {
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.strokeRect(20, 20, w - 40, h - 40);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Pratinjau Skema Zona LJK (Unggah contoh LJK untuk mencocokkan posisi)', w / 2, 42);
+      }
+
+      const { participantGrid, answerGrid } = computeCustomLayoutSamplingPoints(w, h);
+
+      participantGrid.forEach(col => {
+        col.rows.forEach(r => {
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(37, 99, 235, 0.75)';
+          ctx.fill();
+        });
+      });
+
+      answerGrid.forEach(q => {
+        q.options.forEach(o => {
+          ctx.beginPath();
+          ctx.arc(o.x, o.y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(5, 150, 105, 0.75)';
+          ctx.fill();
+        });
+      });
+    }
+
+    function populateResultSubjectFilter() {
+      const sel = document.getElementById('filterResSubject');
+      if (!sel) return;
+      const prev = sel.value;
+      const allSubjects = Array.from(new Set([...state.subjects, ...state.results.map(r => r.subject)])).filter(Boolean);
+      sel.innerHTML = '<option value="ALL">Semua Mapel</option>';
+      allSubjects.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        sel.appendChild(opt);
+      });
+      if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function getFilteredResults() {
+      const fGrade = document.getElementById('filterResGrade').value;
+      const fSubj = document.getElementById('filterResSubject').value;
+      const fType = document.getElementById('filterResType').value;
+      const query = (document.getElementById('filterResSearch').value || '').trim().toLowerCase();
+
+      return state.results.filter(r => {
+        const okG = fGrade === 'ALL' || String(r.grade) === fGrade;
+        const okS = fSubj === 'ALL' || r.subject === fSubj;
+        const okT = fType === 'ALL' || r.type === fType;
+        const okQ = !query ||
+          String(r.participantNumber || '').toLowerCase().includes(query) ||
+          String(r.studentName || '').toLowerCase().includes(query);
+        return okG && okS && okT && okQ;
+      });
+    }
+
+    function renderResultsSection() {
+      const filtered = getFilteredResults();
+      document.getElementById('resSummaryCount').textContent = filtered.length;
+
+      if (filtered.length > 0) {
+        const scores = filtered.map(r => Number(r.score) || 0);
+        document.getElementById('resSummaryAvg').textContent = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2);
+        document.getElementById('resSummaryMax').textContent = Math.max(...scores).toFixed(2);
+        document.getElementById('resSummaryMin').textContent = Math.min(...scores).toFixed(2);
+      } else {
+        document.getElementById('resSummaryAvg').textContent = '0.00';
+        document.getElementById('resSummaryMax').textContent = '0.00';
+        document.getElementById('resSummaryMin').textContent = '0.00';
+      }
+
+      const tbody = document.getElementById('resultsTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:24px;color:var(--text-soft)">Belum ada data hasil koreksi pada filter ini.</td></tr>`;
+      } else {
+        filtered.forEach((r, idx) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${idx + 1}</td>
+            <td class="mono" style="font-weight:800">${escapeHtml(r.participantNumber)}</td>
+            <td style="font-weight:600">${escapeHtml(r.studentName)}</td>
+            <td>Kelas ${escapeHtml(r.grade)}</td>
+            <td>${escapeHtml(r.subject)}</td>
+            <td><span class="badge badge-blue">Tipe ${escapeHtml(r.type)}</span></td>
+            <td style="color:var(--success);font-weight:700">${r.correct}</td>
+            <td style="color:var(--danger);font-weight:700">${r.wrong}</td>
+            <td style="color:var(--warning);font-weight:700">${r.blankOrAmbiguous}</td>
+            <td style="color:var(--primary);font-weight:800">${Number(r.score).toFixed(2)}</td>
+            <td><span class="badge badge-slate">${escapeHtml(r.method)}</span></td>
+            <td style="white-space:nowrap">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="loadResultToCorrection('${r.id}')">Buka</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteResultItem('${r.id}')">Hapus</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      renderItemAnalysis(filtered);
+    }
+
+    function renderItemAnalysis(filtered) {
+      const grid = document.getElementById('itemAnalysisGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:16px;font-size:0.8rem;color:var(--text-soft)">Belum ada data analisis butir soal.</div>`;
+        return;
+      }
+
+      const maxQ = Math.max(...filtered.map(r => (r.keyAnswers || []).length), 1);
+      for (let q = 0; q < maxQ; q++) {
+        let total = 0;
+        let err = 0;
+        filtered.forEach(r => {
+          const keys = r.keyAnswers || [];
+          const ans = r.answers || [];
+          const amb = r.answerAmbiguous || [];
+          if (q < keys.length) {
+            total++;
+            const s = (ans[q] || '').toUpperCase();
+            const k = (keys[q] || '').toUpperCase();
+            if (!s || amb[q] || s !== k) err++;
+          }
+        });
+
+        const pct = total > 0 ? Math.round((err / total) * 100) : 0;
+        let fill = '#10b981';
+        if (pct >= 60) fill = '#dc2626';
+        else if (pct >= 30) fill = '#d97706';
+
+        const card = document.createElement('div');
+        card.className = 'analysis-card';
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;font-size:0.76rem;font-weight:700">
+            <span>No. ${q + 1}</span>
+            <span>${pct}%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${pct}%;background:${fill}"></div>
+          </div>
+          <div style="font-size:0.68rem;color:var(--text-soft);margin-top:4px">${err}/${total} salah/kosong</div>
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    function loadResultToCorrection(id) {
+      const rec = state.results.find(r => r.id === id);
+      if (!rec) return;
+
+      state.activeContext = {
+        grade: VALID_GRADES.includes(String(rec.grade)) ? String(rec.grade) : '7',
+        subject: rec.subject || state.subjects[0],
+        type: VALID_TYPES.includes(String(rec.type)) ? String(rec.type) : 'A'
+      };
+      syncContextControlsUI();
+      syncStudentArraysWithLayoutAndKey();
+
+      const numStr = String(rec.participantNumber || '').replace(/\D/g, '');
+      for (let i = 0; i < state.participantDigits.length; i++) {
+        state.participantDigits[i] = numStr[i] || '';
+        state.participantUncertain[i] = false;
+        state.participantOverrides[i] = false;
+      }
+
+      for (let i = 0; i < state.studentAnswers.length; i++) {
+        state.studentAnswers[i] = (rec.answers && rec.answers[i]) || '';
+        state.answerAmbiguous[i] = Boolean(rec.answerAmbiguous && rec.answerAmbiguous[i]);
+        state.answerOverrides[i] = false;
+      }
+
+      document.getElementById('studentNameInput').value = rec.studentName || '';
+      state.correctionMethod = rec.method || 'Manual';
+
+      updateLiveScoreBanner();
+      switchTab('scan');
+      showToast(`Data No. Peserta ${rec.participantNumber} dimuat ke koreksi.`, 'info');
+    }
+
+    function deleteResultItem(id) {
+      state.results = state.results.filter(r => r.id !== id);
+      saveResultsToStorage();
+      renderResultsSection();
+      showToast('Data hasil dihapus.', 'info');
+    }
+
+    function clearFilteredResults() {
+      const filtered = getFilteredResults();
+      if (filtered.length === 0) {
+        showToast('Tidak ada data terfilter untuk dihapus.', 'warning');
+        return;
+      }
+      const ids = new Set(filtered.map(r => r.id));
+      state.results = state.results.filter(r => !ids.has(r.id));
+      saveResultsToStorage();
+      renderResultsSection();
+      showToast(`${ids.size} data hasil dihapus.`, 'info');
+    }
+
+    function exportResultsCsv() {
+      const filtered = getFilteredResults();
+      if (filtered.length === 0) {
+        showToast('Tidak ada data hasil untuk diekspor.', 'warning');
+        return;
+      }
+
+      const maxQ = Math.max(...filtered.map(r => (r.answers || []).length), 0);
+      const headers = [
+        'No', 'Nomor Peserta', 'Nama Siswa', 'Jenjang', 'Mata Pelajaran', 'Tipe Soal',
+        'Benar', 'Salah', 'Kosong/Ragu', 'Nilai', 'Metode', 'Tanggal',
+        ...Array.from({ length: maxQ }, (_, i) => `Soal ${i + 1}`)
+      ];
+
+      const esc = v => {
+        const s = String(v ?? '');
+        return (s.includes(',') || s.includes('"') || s.includes('\n')) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+
+      const rows = filtered.map((r, idx) => {
+        const base = [
+          idx + 1,
+          r.participantNumber,
+          r.studentName,
+          `Kelas ${r.grade}`,
+          r.subject,
+          `Tipe ${r.type}`,
+          r.correct,
+          r.wrong,
+          r.blankOrAmbiguous,
+          Number(r.score).toFixed(2),
+          r.method,
+          new Date(r.createdAt).toLocaleString('id-ID')
+        ];
+        const qCols = Array.from({ length: maxQ }, (_, i) => {
+          if (r.answerAmbiguous && r.answerAmbiguous[i]) return 'RAGU';
+          return (r.answers && r.answers[i]) ? r.answers[i] : '-';
+        });
+        return [...base, ...qCols].map(esc).join(',');
+      });
+
+      const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rekap-ljk-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`CSV (${filtered.length} peserta) berhasil diunduh.`, 'success');
+    }
+
+    function bindCanvasEvents() {
+      const canvas = document.getElementById('scanCanvas');
+      if (!canvas) return;
+
+      canvas.addEventListener('mousedown', e => onCanvasDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', e => onCanvasMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', () => onCanvasUp());
+
+      canvas.addEventListener('touchstart', e => {
+        if (document.getElementById('dragCornersCheckbox').checked && e.touches.length > 0) {
+          e.preventDefault();
+          onCanvasDown(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      window.addEventListener('touchmove', e => {
+        if (state.draggingCornerIndex >= 0 && e.touches.length > 0) {
+          e.preventDefault();
+          onCanvasMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      window.addEventListener('touchend', () => onCanvasUp());
+      window.addEventListener('resize', () => {
+        renderScanCanvas();
+        renderLayoutPreviewCanvas();
+      });
+    }
+
+    function initApp() {
+      loadPersistedData();
+      populateSubjectDropdowns();
+      syncContextControlsUI();
+
+      const urlInput = document.getElementById('sheetsWebAppUrlInput');
+      if (urlInput) {
+        urlInput.value = state.sheetsWebAppUrl;
+        urlInput.readOnly = true;
+      }
+
+      document.getElementById('darknessThresholdSlider').value = state.calibration.darknessThreshold;
+      document.getElementById('darknessThresholdValue').textContent = `${state.calibration.darknessThreshold}%`;
+      document.getElementById('contrastSlider').value = state.calibration.contrast;
+      document.getElementById('contrastValue').textContent = `${state.calibration.contrast.toFixed(2)}x`;
+
+      if (state.keyProfiles.length > 0) {
+        loadKeyProfileIntoEditor(state.keyProfiles[0].id);
+      }
+
+      syncStudentArraysWithLayoutAndKey();
+      updateLiveScoreBanner();
+      renderParticipantDigitStrip();
+      renderManualAnswerList();
+      renderScanCanvas();
+      renderLayoutPreviewCanvas();
+      bindCanvasEvents();
+
+      if (state.sheetsWebAppUrl) {
+        syncFromGoogleSheets();
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
