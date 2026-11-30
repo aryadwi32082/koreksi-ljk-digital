@@ -473,16 +473,41 @@
       pointer-events: none;
       position: absolute;
       inset: 16px;
-      border: 2px dashed rgba(56, 189, 248, 0.75);
+      border: 2px dashed rgba(56, 189, 248, 0.85);
       border-radius: var(--radius-md);
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.32);
       display: flex;
       align-items: flex-end;
       justify-content: center;
       padding-bottom: 10px;
     }
 
+    .camera-guide::before,
+    .camera-guide::after {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-color: #38bdf8;
+      border-style: solid;
+    }
+
+    .camera-guide::before {
+      top: -2px;
+      left: -2px;
+      border-width: 4px 0 0 4px;
+      border-top-left-radius: 10px;
+    }
+
+    .camera-guide::after {
+      bottom: -2px;
+      right: -2px;
+      border-width: 0 4px 4px 0;
+      border-bottom-right-radius: 10px;
+    }
+
     .camera-guide span {
-      background: rgba(2, 6, 23, 0.78);
+      background: rgba(2, 6, 23, 0.82);
       color: #e0f2fe;
       font-size: 0.74rem;
       font-weight: 600;
@@ -1142,7 +1167,7 @@
               <div class="camera-viewport">
                 <video id="cameraVideo" autoplay playsinline muted></video>
                 <div class="camera-guide">
-                  <span>Posisikan lembar LJK rata, terang, dan seluruh area terlihat</span>
+                  <span>Cocokkan 4 tepi bingkai kertas LJK ke dalam kotak panduan</span>
                 </div>
               </div>
               <div class="camera-toolbar">
@@ -1150,8 +1175,12 @@
                   <label for="cameraSelect" style="color:#e2e8f0;font-size:0.75rem;font-weight:600">Kamera:</label>
                   <select id="cameraSelect" class="select" style="background:#0f172a;color:#f8fafc;border-color:#334155;padding:6px 8px;font-size:0.78rem" onchange="switchCameraDevice(this.value)"></select>
                 </div>
-                <div style="display:flex;gap:8px">
-                  <button type="button" class="btn btn-success btn-sm" onclick="captureCameraFrame()">Ambil & Scan</button>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <label style="display:inline-flex;align-items:center;gap:5px;color:#e2e8f0;font-size:0.75rem;font-weight:600;cursor:pointer">
+                    <input id="autoStraightenCameraCheckbox" type="checkbox" checked />
+                    <span>Auto Luruskan</span>
+                  </label>
+                  <button type="button" class="btn btn-success btn-sm" onclick="captureCameraFrame()">Ambil &amp; Luruskan</button>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="stopCamera()">Tutup</button>
                 </div>
               </div>
@@ -1191,6 +1220,7 @@
                     <input id="dragCornersCheckbox" type="checkbox" onchange="renderScanCanvas()" />
                     <span>Geser 4 Sudut</span>
                   </label>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="autoDetectAndStraightenCurrentImage()">Luruskan Bingkai</button>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="runOmrDetection()">Scan Ulang</button>
                 </div>
               </div>
@@ -2446,16 +2476,290 @@
       c.height = video.videoHeight || 720;
       c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
 
+      const autoStraighten = !document.getElementById('autoStraightenCameraCheckbox') || document.getElementById('autoStraightenCameraCheckbox').checked;
+
       const img = new Image();
       img.onload = () => {
-        state.sourceImage = img;
-        document.getElementById('emptyCanvasPlaceholder').classList.add('hidden');
         stopCamera();
-        runOmrDetection();
-        renderLayoutPreviewCanvas();
-        showToast('Foto LJK diambil dan dipindai.', 'success');
+        if (autoStraighten) {
+          processAndStraightenCapturedImage(img, 'Foto kamera dicocokkan bingkainya, diluruskan & dipindai.');
+        } else {
+          state.sourceImage = img;
+          document.getElementById('emptyCanvasPlaceholder').classList.add('hidden');
+          runOmrDetection();
+          renderLayoutPreviewCanvas();
+          showToast('Foto LJK diambil dan dipindai.', 'success');
+        }
       };
       img.src = c.toDataURL('image/png');
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const autoStraighten = !document.getElementById('autoStraightenCameraCheckbox') || document.getElementById('autoStraightenCameraCheckbox').checked;
+          if (autoStraighten) {
+            processAndStraightenCapturedImage(img, `Gambar "${file.name}" dicocokkan bingkainya, diluruskan & dipindai.`);
+          } else {
+            state.sourceImage = img;
+            document.getElementById('emptyCanvasPlaceholder').classList.add('hidden');
+            runOmrDetection();
+            renderLayoutPreviewCanvas();
+            showToast(`Gambar "${file.name}" dimuat dan dipindai.`, 'success');
+          }
+        };
+        img.onerror = () => showToast('File gambar tidak valid.', 'error');
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    /**
+     * Mendeteksi 4 sudut bingkai terluar kertas LJK (baik garis tepi biru/gelap maupun batas kertas terang)
+     * untuk mencocokkan bingkai dan meluruskan gambar yang miring secara perspektif (homografi bilinear).
+     */
+    function detectSheetFrameCorners(img) {
+      const targetW = 360;
+      const scale = Math.min(1, targetW / Math.max(1, img.width));
+      const w = Math.max(120, Math.round(img.width * scale));
+      const h = Math.max(160, Math.round(img.height * scale));
+
+      const tmp = document.createElement('canvas');
+      tmp.width = w;
+      tmp.height = h;
+      const ctx = tmp.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
+
+      // Hitung skor garis tepi / bingkai kertas (kuat pada garis biru bingkai LJK & tepi kertas kontras)
+      const edgeMap = new Float32Array(w * h);
+      for (let y = 2; y < h - 2; y++) {
+        for (let x = 2; x < w - 2; x++) {
+          const idx = (y * w + x) * 4;
+          const r = data[idx];
+          const g = data[idx + 1];
+          const b = data[idx + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+          const idxR = (y * w + (x + 2)) * 4;
+          const lumR = 0.299 * data[idxR] + 0.587 * data[idxR + 1] + 0.114 * data[idxR + 2];
+
+          const idxD = ((y + 2) * w + x) * 4;
+          const lumD = 0.299 * data[idxD] + 0.587 * data[idxD + 1] + 0.114 * data[idxD + 2];
+
+          const grad = Math.abs(lum - lumR) + Math.abs(lum - lumD);
+          // Bonus untuk garis biru/gelap bingkai LJK
+          const blueFrameBonus = (b > r + 15 && lum < 215) ? 45 : 0;
+          const inkBonus = lum < 175 ? (175 - lum) * 0.45 : 0;
+          edgeMap[y * w + x] = grad + blueFrameBonus + inkBonus;
+        }
+      }
+
+      // Cari kandidat titik bingkai terluar di tiap kuadran sudut (TL, TR, BR, BL)
+      const padX = Math.max(4, Math.round(w * 0.02));
+      const padY = Math.max(4, Math.round(h * 0.02));
+      const halfW = Math.floor(w * 0.48);
+      const halfH = Math.floor(h * 0.48);
+
+      const findBestCorner = (xStart, xEnd, yStart, yEnd, anchorX, anchorY) => {
+        let bestScore = -Infinity;
+        let bestX = anchorX;
+        let bestY = anchorY;
+        const maxDiag = Math.hypot(w, h);
+
+        for (let y = yStart; y < yEnd; y++) {
+          for (let x = xStart; x < xEnd; x++) {
+            const eVal = edgeMap[y * w + x];
+            if (eVal < 58) continue;
+
+            // Verifikasi kesinambungan garis horizontal & vertikal di sekitar sudut
+            let hSupport = 0;
+            let vSupport = 0;
+            for (let k = 1; k <= 12; k++) {
+              const nx = x + (anchorX < w / 2 ? k : -k);
+              const ny = y + (anchorY < h / 2 ? k : -k);
+              if (nx >= 0 && nx < w && edgeMap[y * w + nx] > 48) hSupport++;
+              if (ny >= 0 && ny < h && edgeMap[ny * w + x] > 48) vSupport++;
+            }
+            if (hSupport < 5 || vSupport < 5) continue;
+
+            const distToOuter = Math.hypot(x - anchorX, y - anchorY) / maxDiag;
+            const score = eVal * 0.65 + (hSupport + vSupport) * 8 - distToOuter * 180;
+            if (score > bestScore) {
+              bestScore = score;
+              bestX = x;
+              bestY = y;
+            }
+          }
+        }
+
+        return bestScore > -Infinity ? { x: bestX / w, y: bestY / h, found: true } : { x: anchorX / w, y: anchorY / h, found: false };
+      };
+
+      const tl = findBestCorner(padX, halfW, padY, halfH, padX, padY);
+      const tr = findBestCorner(w - halfW, w - padX, padY, halfH, w - padX, padY);
+      const br = findBestCorner(w - halfW, w - padX, h - halfH, h - padY, w - padX, h - padY);
+      const bl = findBestCorner(padX, halfW, h - halfH, h - padY, padX, h - padY);
+
+      const detectedCount = [tl, tr, br, bl].filter(c => c.found).length;
+      if (detectedCount < 3) return null;
+
+      // Validasi ukuran poligon bingkai agar masuk akal (minimal 45% lebar & 50% tinggi)
+      const topSpan = Math.hypot(tr.x - tl.x, tr.y - tl.y);
+      const botSpan = Math.hypot(br.x - bl.x, br.y - bl.y);
+      const leftSpan = Math.hypot(bl.x - tl.x, bl.y - tl.y);
+      const rightSpan = Math.hypot(br.x - tr.x, br.y - tr.y);
+
+      if (topSpan < 0.42 || botSpan < 0.42 || leftSpan < 0.48 || rightSpan < 0.48) {
+        return null;
+      }
+
+      return [
+        { x: tl.x, y: tl.y },
+        { x: tr.x, y: tr.y },
+        { x: br.x, y: br.y },
+        { x: bl.x, y: bl.y }
+      ];
+    }
+
+    /**
+     * Meluruskan gambar LJK yang miring berdasarkan 4 titik sudut bingkai (tl, tr, br, bl)
+     * menjadi gambar tegak lurus proporsional sebelum dipindai.
+     */
+    function rectifyImageByQuad(img, corners) {
+      const srcW = img.width;
+      const srcH = img.height;
+
+      const tl = { x: corners[0].x * srcW, y: corners[0].y * srcH };
+      const tr = { x: corners[1].x * srcW, y: corners[1].y * srcH };
+      const br = { x: corners[2].x * srcW, y: corners[2].y * srcH };
+      const bl = { x: corners[3].x * srcW, y: corners[3].y * srcH };
+
+      const avgW = (Math.hypot(tr.x - tl.x, tr.y - tl.y) + Math.hypot(br.x - bl.x, br.y - bl.y)) / 2;
+      const avgH = (Math.hypot(bl.x - tl.x, bl.y - tl.y) + Math.hypot(br.x - tr.x, br.y - tr.y)) / 2;
+
+      const maxOutW = 920;
+      const scale = Math.min(1, maxOutW / Math.max(1, avgW));
+      const outW = Math.max(360, Math.round(avgW * scale));
+      const outH = Math.max(480, Math.round(avgH * scale));
+
+      const srcCanvas = document.createElement('canvas');
+      srcCanvas.width = srcW;
+      srcCanvas.height = srcH;
+      const srcCtx = srcCanvas.getContext('2d');
+      srcCtx.drawImage(img, 0, 0, srcW, srcH);
+      const srcData = srcCtx.getImageData(0, 0, srcW, srcH).data;
+
+      const dstCanvas = document.createElement('canvas');
+      dstCanvas.width = outW;
+      dstCanvas.height = outH;
+      const dstCtx = dstCanvas.getContext('2d');
+      const dstImgData = dstCtx.createImageData(outW, outH);
+      const dstData = dstImgData.data;
+
+      // Pemetaan terbalik (bilinear perspective warp) dari setiap piksel hasil tegak ke gambar asli miring
+      for (let y = 0; y < outH; y++) {
+        const v = y / Math.max(1, outH - 1);
+        const leftX = tl.x + (bl.x - tl.x) * v;
+        const leftY = tl.y + (bl.y - tl.y) * v;
+        const rightX = tr.x + (br.x - tr.x) * v;
+        const rightY = tr.y + (br.y - tr.y) * v;
+
+        for (let x = 0; x < outW; x++) {
+          const u = x / Math.max(1, outW - 1);
+          const sx = leftX + (rightX - leftX) * u;
+          const sy = leftY + (rightY - leftY) * u;
+
+          const x0 = Math.max(0, Math.min(srcW - 1, Math.floor(sx)));
+          const y0 = Math.max(0, Math.min(srcH - 1, Math.floor(sy)));
+          const x1 = Math.min(srcW - 1, x0 + 1);
+          const y1 = Math.min(srcH - 1, y0 + 1);
+          const fx = sx - x0;
+          const fy = sy - y0;
+
+          const i00 = (y0 * srcW + x0) * 4;
+          const i10 = (y0 * srcW + x1) * 4;
+          const i01 = (y1 * srcW + x0) * 4;
+          const i11 = (y1 * srcW + x1) * 4;
+          const dIdx = (y * outW + x) * 4;
+
+          for (let c = 0; c < 3; c++) {
+            const top = srcData[i00 + c] * (1 - fx) + srcData[i10 + c] * fx;
+            const bot = srcData[i01 + c] * (1 - fx) + srcData[i11 + c] * fx;
+            dstData[dIdx + c] = Math.round(top * (1 - fy) + bot * fy);
+          }
+          dstData[dIdx + 3] = 255;
+        }
+      }
+
+      dstCtx.putImageData(dstImgData, 0, 0);
+      return dstCanvas.toDataURL('image/png');
+    }
+
+    function processAndStraightenCapturedImage(img, successToastMsg) {
+      const detectedQuad = detectSheetFrameCorners(img);
+      if (!detectedQuad) {
+        state.sourceImage = img;
+        document.getElementById('emptyCanvasPlaceholder').classList.add('hidden');
+        runOmrDetection();
+        renderLayoutPreviewCanvas();
+        showToast('Bingkai tepi tidak terdeteksi penuh; gambar dimuat apa adanya. Anda dapat memakai "Geser 4 Sudut" lalu "Luruskan Bingkai".', 'warning');
+        return;
+      }
+
+      const rectifiedDataUrl = rectifyImageByQuad(img, detectedQuad);
+      const rectifiedImg = new Image();
+      rectifiedImg.onload = () => {
+        state.sourceImage = rectifiedImg;
+        // Setelah diluruskan tegak lurus, set 4 sudut ke tepi penuh kertas agar titik zona presisi
+        state.cornerPoints = [
+          { x: 0.0, y: 0.0 },
+          { x: 1.0, y: 0.0 },
+          { x: 1.0, y: 1.0 },
+          { x: 0.0, y: 1.0 }
+        ];
+        document.getElementById('emptyCanvasPlaceholder').classList.add('hidden');
+        runOmrDetection();
+        renderLayoutPreviewCanvas();
+        showToast(successToastMsg || 'Bingkai LJK berhasil dicocokkan dan diluruskan!', 'success');
+      };
+      rectifiedImg.src = rectifiedDataUrl;
+    }
+
+    function autoDetectAndStraightenCurrentImage() {
+      if (!state.sourceImage) {
+        showToast('Belum ada gambar LJK yang dimuat untuk diluruskan.', 'warning');
+        return;
+      }
+
+      const dragCornersActive = document.getElementById('dragCornersCheckbox') && document.getElementById('dragCornersCheckbox').checked;
+      const quad = dragCornersActive
+        ? state.cornerPoints.map(p => ({ x: p.x, y: p.y }))
+        : (detectSheetFrameCorners(state.sourceImage) || state.cornerPoints.map(p => ({ x: p.x, y: p.y })));
+
+      const rectifiedDataUrl = rectifyImageByQuad(state.sourceImage, quad);
+      const rectifiedImg = new Image();
+      rectifiedImg.onload = () => {
+        state.sourceImage = rectifiedImg;
+        state.cornerPoints = [
+          { x: 0.0, y: 0.0 },
+          { x: 1.0, y: 0.0 },
+          { x: 1.0, y: 1.0 },
+          { x: 0.0, y: 1.0 }
+        ];
+        const chk = document.getElementById('dragCornersCheckbox');
+        if (chk) chk.checked = false;
+        runOmrDetection();
+        renderLayoutPreviewCanvas();
+        showToast('Gambar LJK berhasil diluruskan sesuai 4 sudut bingkai!', 'success');
+      };
+      rectifiedImg.src = rectifiedDataUrl;
     }
 
     function handleImageUpload(event) {
