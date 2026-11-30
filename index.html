@@ -1397,10 +1397,13 @@
       cameraStream: null,
       cameraDetectRaf: null,
       lastLiveCameraQuad: null,
-      sheetsWebAppUrl: localStorage.getItem(SHEETS_URL_STORAGE_KEY) || PERMANENT_SHEETS_URL
+      sheetsWebAppUrl: PERMANENT_SHEETS_URL
     };
 
     function getResolvedSheetsUrl() {
+      if (PERMANENT_SHEETS_URL && PERMANENT_SHEETS_URL.startsWith('http')) {
+        return PERMANENT_SHEETS_URL.trim();
+      }
       const saved = (state.sheetsWebAppUrl || '').trim();
       if (saved && !saved.includes('ExampleDeployId')) return saved;
       if (window.location && window.location.hostname.includes('script.google.com')) {
