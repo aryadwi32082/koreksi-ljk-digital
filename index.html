@@ -504,7 +504,7 @@
     .canvas-stage {
       position: relative;
       width: 100%;
-      min-height: 320px;
+      min-height: 280px;
       background: #0f172a;
       border-radius: var(--radius-sm);
       overflow: hidden;
@@ -518,8 +518,6 @@
       display: block;
       width: 100%;
       height: auto;
-      max-height: 680px;
-      object-fit: contain;
       touch-action: none;
     }
 
@@ -1881,16 +1879,27 @@
       reader.onload = e => {
         const img = new Image();
         img.onload = () => {
-          const autoStraighten = !document.getElementById('autoStraightenCameraCheckbox') || document.getElementById('autoStraightenCameraCheckbox').checked;
-          if (autoStraighten) {
-            processAndStraightenCapturedImage(img, `Gambar "${file.name}" dicocokkan bingkainya, diluruskan & dipindai.`);
-          } else {
-            state.sourceImage = img;
-            document.getElementById('emptyCanvasPlaceholder').classList.add('hidden');
-            reScanCurrentImage(true);
-            renderLayoutPreviewCanvas();
-            showToast(`Gambar "${file.name}" dimuat dan dipindai.`, 'success');
-          }
+          stopCamera();
+          state.sourceImage = img;
+          const detectedQuad = detectSheetFrameCorners(img);
+          state.cornerPoints = detectedQuad
+            ? detectedQuad.map(p => ({ x: p.x, y: p.y }))
+            : [
+                { x: 0.02, y: 0.02 },
+                { x: 0.98, y: 0.02 },
+                { x: 0.98, y: 0.98 },
+                { x: 0.02, y: 0.98 }
+              ];
+
+          document.getElementById('emptyCanvasPlaceholder').classList.add('hidden');
+          reScanCurrentImage(true);
+          renderLayoutPreviewCanvas();
+          showToast(
+            detectedQuad
+              ? `Gambar "${file.name}" dimuat & bingkai LJK terdeteksi. Klik "Luruskan Bingkai" bila perlu meluruskan kemiringan.`
+              : `Gambar "${file.name}" dimuat. Aktifkan "Geser 4 Sudut" bila perlu menyesuaikan tepi kertas.`,
+            'success'
+          );
         };
         img.onerror = () => showToast('File gambar tidak valid.', 'error');
         img.src = e.target.result;
