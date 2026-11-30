@@ -1086,7 +1086,7 @@
         </div>
         <div class="card-body">
           <!-- Inline Add Subject Bar (No window.prompt) -->
-          <div id="addSubjectBar" class="hidden" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; margin-bottom:14px; background:var(--primary-soft); border:1px solid #bfdbfe; border-radius:var(--radius-sm);">
+          <div id="addSubjectBar" class="hidden" style="flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; margin-bottom:14px; background:var(--primary-soft); border:1px solid #bfdbfe; border-radius:var(--radius-sm);">
             <input id="newSubjectNameInput" type="text" class="input" style="max-width:260px;" placeholder="Nama Mata Pelajaran baru..." onkeydown="if(event.key==='Enter') confirmAddCustomSubject()" />
             <button type="button" class="btn btn-primary btn-sm" onclick="confirmAddCustomSubject()">Tambah Mapel</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAddSubjectBar(false)">Batal</button>
@@ -1461,19 +1461,38 @@
 
     function getActiveKeyRecord() {
       const id = getActiveKeyId();
+      const layout = getActiveLayout();
+      const defaultCount = layout ? layout.questions : 50;
+      const defaultOpts = layout ? [...layout.options] : ['A', 'B', 'C', 'D'];
+
       if (!state.keys[id]) {
-        const layout = getActiveLayout();
-        const count = layout ? layout.questions : 50;
-        const opts = layout ? [...layout.options] : ['A', 'B', 'C', 'D'];
         state.keys[id] = {
           jenjang: state.jenjang,
           mapel: state.mapel,
           tipe_soal: state.tipeSoal,
-          options: opts,
-          items: Array.from({ length: count }, () => ({ answer: 'A', weight: 2 }))
+          options: defaultOpts,
+          items: Array.from({ length: defaultCount }, () => ({ answer: 'A', weight: 2 }))
         };
       }
-      return state.keys[id];
+
+      const rec = state.keys[id];
+      if (!Array.isArray(rec.options) || !rec.options.length) {
+        rec.options = defaultOpts;
+      }
+      if (!Array.isArray(rec.items) || !rec.items.length) {
+        rec.items = Array.from({ length: defaultCount }, () => ({ answer: rec.options[0] || 'A', weight: 2 }));
+      } else {
+        rec.items = rec.items.map(it => {
+          if (typeof it === 'string') {
+            return { answer: it || rec.options[0] || 'A', weight: 2 };
+          }
+          return {
+            answer: (it && it.answer) ? String(it.answer).toUpperCase() : (rec.options[0] || 'A'),
+            weight: (it && it.weight !== undefined && !Number.isNaN(Number(it.weight))) ? Number(it.weight) : 2
+          };
+        });
+      }
+      return rec;
     }
 
     function saveLocalState() {
@@ -2772,15 +2791,6 @@
       const grid = document.getElementById('keyEditorGrid');
       if (!grid || !countInput || !optsSelect) return;
 
-      if (!Array.isArray(keyRec.options) || !keyRec.options.length) {
-        keyRec.options = ['A', 'B', 'C', 'D'];
-      }
-      if (!Array.isArray(keyRec.items) || !keyRec.items.length) {
-        const layout = getActiveLayout();
-        const count = layout ? layout.questions : 50;
-        keyRec.items = Array.from({ length: count }, () => ({ answer: 'A', weight: 2 }));
-      }
-
       countInput.value = keyRec.items.length;
       optsSelect.value = keyRec.options.join(',');
 
@@ -2806,14 +2816,9 @@
           b.className = 'opt-pill' + (item.answer === opt ? ' selected' : '');
           b.style.minWidth = '28px';
           b.style.height = '28px';
+          b.dataset.qIdx = String(idx);
+          b.dataset.opt = opt;
           b.textContent = opt;
-          b.onclick = () => {
-            item.answer = opt;
-            saveLocalState();
-            renderKeyEditor();
-            renderManualAnswerList();
-            recalculateScores();
-          };
           pills.appendChild(b);
         });
 
@@ -2823,17 +2828,45 @@
         weightInp.step = '0.5';
         weightInp.className = 'weight-input';
         weightInp.title = 'Bobot soal';
+        weightInp.dataset.qIdx = String(idx);
         weightInp.value = item.weight;
-        weightInp.onchange = (e) => {
-          item.weight = Math.max(0, Number(e.target.value || 0));
-          saveLocalState();
-          recalculateScores();
-        };
 
         card.appendChild(num);
         card.appendChild(pills);
         card.appendChild(weightInp);
         grid.appendChild(card);
+      });
+    }
+
+    function setupKeyEditorEvents() {
+      const grid = document.getElementById('keyEditorGrid');
+      if (!grid) return;
+
+      grid.addEventListener('click', (evt) => {
+        const btn = evt.target.closest('button.opt-pill');
+        if (!btn) return;
+        const qIdx = Number(btn.dataset.qIdx);
+        const opt = btn.dataset.opt;
+        const keyRec = getActiveKeyRecord();
+        if (!Number.isNaN(qIdx) && keyRec.items[qIdx] && opt) {
+          keyRec.items[qIdx].answer = opt;
+          saveLocalState();
+          renderKeyEditor();
+          renderManualAnswerList();
+          recalculateScores();
+        }
+      });
+
+      grid.addEventListener('change', (evt) => {
+        const inp = evt.target.closest('input.weight-input');
+        if (!inp) return;
+        const qIdx = Number(inp.dataset.qIdx);
+        const keyRec = getActiveKeyRecord();
+        if (!Number.isNaN(qIdx) && keyRec.items[qIdx]) {
+          keyRec.items[qIdx].weight = Math.max(0, Number(inp.value || 0));
+          saveLocalState();
+          recalculateScores();
+        }
       });
     }
 
@@ -2913,10 +2946,16 @@
       const bar = document.getElementById('addSubjectBar');
       const inp = document.getElementById('newSubjectNameInput');
       if (!bar) return;
-      bar.classList.toggle('hidden', !show);
-      if (show && inp) {
-        inp.value = '';
-        inp.focus();
+      if (show) {
+        bar.classList.remove('hidden');
+        bar.style.display = 'flex';
+        if (inp) {
+          inp.value = '';
+          inp.focus();
+        }
+      } else {
+        bar.style.display = 'none';
+        bar.classList.add('hidden');
       }
     }
 
@@ -3831,6 +3870,7 @@
       setupCameraOverlayPointerEvents();
       setupScanCanvasPointerEvents();
       setupLayoutPreviewPointerEvents();
+      setupKeyEditorEvents();
       syncFromGoogleSheets(false);
     });
   </script>
