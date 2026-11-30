@@ -1079,11 +1079,19 @@
             <div class="card-subtitle">Klik huruf kunci &amp; atur bobot tiap nomor (urutan 1, 2, 3 ke bawah per kolom)</div>
           </div>
           <div class="btn-group">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="addCustomSubjectPrompt()">+ Mapel Baru</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAddSubjectBar(true)">+ Mapel Baru</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetCurrentKeyAnswers()">Reset Kunci</button>
             <button type="button" class="btn btn-success btn-sm" onclick="saveCurrentKey()">Simpan Kunci Jawaban</button>
           </div>
         </div>
         <div class="card-body">
+          <!-- Inline Add Subject Bar (No window.prompt) -->
+          <div id="addSubjectBar" class="hidden" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; margin-bottom:14px; background:var(--primary-soft); border:1px solid #bfdbfe; border-radius:var(--radius-sm);">
+            <input id="newSubjectNameInput" type="text" class="input" style="max-width:260px;" placeholder="Nama Mata Pelajaran baru..." onkeydown="if(event.key==='Enter') confirmAddCustomSubject()" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="confirmAddCustomSubject()">Tambah Mapel</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAddSubjectBar(false)">Batal</button>
+          </div>
+
           <div class="form-grid">
             <div class="field">
               <label for="keyCountInput">Jumlah Soal</label>
@@ -1098,7 +1106,10 @@
             </div>
             <div class="field">
               <label for="keyDefaultWeightInput">Bobot Standar per Soal</label>
-              <input id="keyDefaultWeightInput" type="number" min="1" max="100" value="2" class="input" />
+              <div style="display:flex; gap:6px;">
+                <input id="keyDefaultWeightInput" type="number" min="0.5" max="100" step="0.5" value="2" class="input" />
+                <button type="button" class="btn btn-secondary btn-sm" onclick="applyDefaultWeightToAll()">Set Semua</button>
+              </div>
             </div>
             <div class="field">
               <label for="bulkKeyStringInput">Isi Cepat String Kunci (Contoh: ABCDABCD...)</label>
@@ -1212,17 +1223,56 @@
         <div class="card-header">
           <div>
             <div class="card-title">Rekapitulasi Hasil Koreksi Siswa</div>
-            <div class="card-subtitle">Filter hasil per mata pelajaran, ekspor CSV/JSON, dan kelola data rekap</div>
+            <div class="card-subtitle">Filter hasil per jenjang, kelas, mata pelajaran &amp; tipe soal</div>
           </div>
           <div class="btn-group">
-            <select id="resultFilterMapel" class="select" style="max-width:190px;" onchange="renderResultsTable()">
-              <option value="ALL">Semua Mapel</option>
-            </select>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetResultFilters()">Reset Filter</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="exportResultsCsv()">Ekspor CSV</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportBackupJson()">Backup JSON</button>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              Import JSON
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJson(event)" />
+            </label>
           </div>
         </div>
         <div class="card-body">
+          <!-- Multi-criteria Result Filters -->
+          <div class="form-grid" style="margin-bottom:14px;">
+            <div class="field">
+              <label for="resultFilterJenjang">Filter Jenjang</label>
+              <select id="resultFilterJenjang" class="select" onchange="populateResultClassFilter(); renderResultsTable();">
+                <option value="ALL">Semua Jenjang</option>
+                <option value="7">Kelas 7</option>
+                <option value="8">Kelas 8</option>
+                <option value="9">Kelas 9</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="resultFilterKelas">Filter Kelas</label>
+              <select id="resultFilterKelas" class="select" onchange="renderResultsTable()">
+                <option value="ALL">Semua Kelas</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="resultFilterMapel">Filter Mata Pelajaran</label>
+              <select id="resultFilterMapel" class="select" onchange="renderResultsTable()">
+                <option value="ALL">Semua Mapel</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="resultFilterTipe">Filter Tipe Soal</label>
+              <select id="resultFilterTipe" class="select" onchange="renderResultsTable()">
+                <option value="ALL">Semua Tipe</option>
+                <option value="Tipe A">Tipe A</option>
+                <option value="Tipe B">Tipe B</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="resultSearchInput">Cari Nama / No. Peserta</label>
+              <input id="resultSearchInput" type="text" class="input" placeholder="Ketik nama atau nomor..." oninput="renderResultsTable()" />
+            </div>
+          </div>
+
           <div class="stats-strip" style="grid-template-columns: repeat(4, 1fr);">
             <div class="stat-box">
               <div class="stat-label">Total Peserta</div>
@@ -1556,7 +1606,7 @@
         renderLayoutPreviewCanvas();
       }
       if (tabName === 'rekap') {
-        populateResultSubjectFilter();
+        populateResultFilters();
         renderResultsTable();
       }
     }
@@ -2717,7 +2767,16 @@
       const countInput = document.getElementById('keyCountInput');
       const optsSelect = document.getElementById('keyOptionsSelect');
       const grid = document.getElementById('keyEditorGrid');
-      if (!grid) return;
+      if (!grid || !countInput || !optsSelect) return;
+
+      if (!Array.isArray(keyRec.options) || !keyRec.options.length) {
+        keyRec.options = ['A', 'B', 'C', 'D'];
+      }
+      if (!Array.isArray(keyRec.items) || !keyRec.items.length) {
+        const layout = getActiveLayout();
+        const count = layout ? layout.questions : 50;
+        keyRec.items = Array.from({ length: count }, () => ({ answer: 'A', weight: 2 }));
+      }
 
       countInput.value = keyRec.items.length;
       optsSelect.value = keyRec.options.join(',');
@@ -2747,7 +2806,10 @@
           b.textContent = opt;
           b.onclick = () => {
             item.answer = opt;
+            saveLocalState();
             renderKeyEditor();
+            renderManualAnswerList();
+            recalculateScores();
           };
           pills.appendChild(b);
         });
@@ -2760,7 +2822,9 @@
         weightInp.title = 'Bobot soal';
         weightInp.value = item.weight;
         weightInp.onchange = (e) => {
-          item.weight = Number(e.target.value || 1);
+          item.weight = Math.max(0, Number(e.target.value || 0));
+          saveLocalState();
+          recalculateScores();
         };
 
         card.appendChild(num);
@@ -2774,14 +2838,49 @@
       const keyRec = getActiveKeyRecord();
       const newCount = Math.min(100, Math.max(5, Number(document.getElementById('keyCountInput').value || 50)));
       const newOpts = document.getElementById('keyOptionsSelect').value.split(',');
-      const defWeight = Number(document.getElementById('keyDefaultWeightInput').value || 2);
+      const defWeight = Math.max(0, Number(document.getElementById('keyDefaultWeightInput').value || 2));
 
       keyRec.options = newOpts;
       while (keyRec.items.length < newCount) {
         keyRec.items.push({ answer: newOpts[0], weight: defWeight });
       }
       keyRec.items.length = newCount;
+      keyRec.items.forEach(item => {
+        if (!newOpts.includes(item.answer)) item.answer = newOpts[0];
+      });
+      saveLocalState();
       renderKeyEditor();
+      syncStudentArraysWithLayoutAndKey();
+      renderManualAnswerList();
+      recalculateScores();
+      showToast(`Jumlah soal kunci diperbarui menjadi ${newCount} butir.`, 'info');
+    }
+
+    function applyDefaultWeightToAll() {
+      const keyRec = getActiveKeyRecord();
+      const defWeight = Math.max(0, Number(document.getElementById('keyDefaultWeightInput').value || 2));
+      keyRec.items.forEach(item => {
+        item.weight = defWeight;
+      });
+      saveLocalState();
+      renderKeyEditor();
+      recalculateScores();
+      showToast(`Bobot semua soal diatur menjadi ${defWeight}.`, 'success');
+    }
+
+    function resetCurrentKeyAnswers() {
+      const keyRec = getActiveKeyRecord();
+      const firstOpt = keyRec.options[0] || 'A';
+      const defWeight = Math.max(0, Number(document.getElementById('keyDefaultWeightInput').value || 2));
+      keyRec.items.forEach(item => {
+        item.answer = firstOpt;
+        item.weight = defWeight;
+      });
+      saveLocalState();
+      renderKeyEditor();
+      renderManualAnswerList();
+      recalculateScores();
+      showToast('Kunci jawaban direset ke opsi awal.', 'info');
     }
 
     function applyBulkKeyString() {
@@ -2791,29 +2890,53 @@
         return;
       }
       const keyRec = getActiveKeyRecord();
-      const defWeight = Number(document.getElementById('keyDefaultWeightInput').value || 2);
+      const defWeight = Math.max(0, Number(document.getElementById('keyDefaultWeightInput').value || 2));
+      let applied = 0;
       for (let i = 0; i < Math.min(raw.length, keyRec.items.length); i++) {
         if (keyRec.options.includes(raw[i])) {
           keyRec.items[i].answer = raw[i];
           keyRec.items[i].weight = defWeight;
+          applied++;
         }
       }
-      renderKeyEditor();
-      showToast(`${Math.min(raw.length, keyRec.items.length)} kunci diterapkan.`, 'success');
-    }
-
-    function addCustomSubjectPrompt() {
-      const name = window.prompt('Masukkan nama Mata Pelajaran baru:');
-      if (!name || !name.trim()) return;
-      const clean = name.trim();
-      if (!state.subjects.includes(clean)) {
-        state.subjects.push(clean);
-      }
-      state.mapel = clean;
-      populateContextDropdowns();
       saveLocalState();
       renderKeyEditor();
-      showToast(`Mapel "${clean}" ditambahkan.`, 'success');
+      renderManualAnswerList();
+      recalculateScores();
+      showToast(`${applied} kunci jawaban diterapkan.`, 'success');
+    }
+
+    function toggleAddSubjectBar(show) {
+      const bar = document.getElementById('addSubjectBar');
+      const inp = document.getElementById('newSubjectNameInput');
+      if (!bar) return;
+      bar.classList.toggle('hidden', !show);
+      if (show && inp) {
+        inp.value = '';
+        inp.focus();
+      }
+    }
+
+    function confirmAddCustomSubject() {
+      const inp = document.getElementById('newSubjectNameInput');
+      const name = inp ? inp.value.trim() : '';
+      if (!name) {
+        showToast('Masukkan nama mata pelajaran terlebih dahulu.', 'warning');
+        return;
+      }
+      if (!state.subjects.includes(name)) {
+        state.subjects.push(name);
+      }
+      state.mapel = name;
+      toggleAddSubjectBar(false);
+      populateContextDropdowns();
+      populateResultFilters();
+      saveLocalState();
+      syncStudentArraysWithLayoutAndKey();
+      renderKeyEditor();
+      renderManualAnswerList();
+      recalculateScores();
+      showToast(`Mapel "${name}" ditambahkan dan dipilih.`, 'success');
     }
 
     function saveCurrentKey() {
@@ -3163,23 +3286,93 @@
     /* =========================
        TAB 4: RESULTS & ITEM ANALYSIS
        ========================= */
-    function populateResultSubjectFilter() {
-      const sel = document.getElementById('resultFilterMapel');
-      if (!sel) return;
-      const current = sel.value || 'ALL';
-      sel.innerHTML = '<option value="ALL">Semua Mapel</option>';
-      state.subjects.forEach(s => {
-        const opt = document.createElement('option');
-        opt.value = s;
-        opt.textContent = s;
-        sel.appendChild(opt);
+    function populateResultFilters() {
+      const mapelSel = document.getElementById('resultFilterMapel');
+      if (mapelSel) {
+        const currentMapel = mapelSel.value || 'ALL';
+        mapelSel.innerHTML = '<option value="ALL">Semua Mapel</option>';
+        const allSubjects = new Set([
+          ...state.subjects,
+          ...state.results.map(r => String(r.mapel || '').trim()).filter(Boolean)
+        ]);
+        allSubjects.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s;
+          opt.textContent = s;
+          mapelSel.appendChild(opt);
+        });
+        mapelSel.value = Array.from(mapelSel.options).some(o => o.value === currentMapel) ? currentMapel : 'ALL';
+      }
+      populateResultClassFilter();
+    }
+
+    function populateResultClassFilter() {
+      const kelasSel = document.getElementById('resultFilterKelas');
+      const jenjangVal = (document.getElementById('resultFilterJenjang')?.value || 'ALL').trim();
+      if (!kelasSel) return;
+      const currentKelas = kelasSel.value || 'ALL';
+      kelasSel.innerHTML = '<option value="ALL">Semua Kelas</option>';
+
+      const classes = new Set();
+      state.results.forEach(r => {
+        const rJenjang = String(r.jenjang || '').trim();
+        const rKelas = String(r.kelas || '').trim();
+        if (!rKelas) return;
+        if (jenjangVal === 'ALL' || rJenjang === jenjangVal) {
+          classes.add(rKelas);
+        }
       });
-      sel.value = current;
+
+      Array.from(classes).sort().forEach(k => {
+        const opt = document.createElement('option');
+        opt.value = k;
+        opt.textContent = k;
+        kelasSel.appendChild(opt);
+      });
+      kelasSel.value = Array.from(kelasSel.options).some(o => o.value === currentKelas) ? currentKelas : 'ALL';
+    }
+
+    function resetResultFilters() {
+      const j = document.getElementById('resultFilterJenjang');
+      const k = document.getElementById('resultFilterKelas');
+      const m = document.getElementById('resultFilterMapel');
+      const t = document.getElementById('resultFilterTipe');
+      const s = document.getElementById('resultSearchInput');
+      if (j) j.value = 'ALL';
+      populateResultClassFilter();
+      if (k) k.value = 'ALL';
+      if (m) m.value = 'ALL';
+      if (t) t.value = 'ALL';
+      if (s) s.value = '';
+      renderResultsTable();
+    }
+
+    function getFilteredResults() {
+      const filterJenjang = (document.getElementById('resultFilterJenjang')?.value || 'ALL').trim();
+      const filterKelas = (document.getElementById('resultFilterKelas')?.value || 'ALL').trim().toLowerCase();
+      const filterMapel = (document.getElementById('resultFilterMapel')?.value || 'ALL').trim().toLowerCase();
+      const filterTipe = (document.getElementById('resultFilterTipe')?.value || 'ALL').trim().toLowerCase();
+      const query = (document.getElementById('resultSearchInput')?.value || '').trim().toLowerCase();
+
+      return state.results.filter(r => {
+        const rJenjang = String(r.jenjang || '').trim();
+        const rKelas = String(r.kelas || '').trim().toLowerCase();
+        const rMapel = String(r.mapel || '').trim().toLowerCase();
+        const rTipe = String(r.tipe_soal || '').trim().toLowerCase();
+        const rNo = String(r.no_peserta || '').trim().toLowerCase();
+        const rNama = String(r.nama_siswa || '').trim().toLowerCase();
+
+        if (filterJenjang !== 'ALL' && rJenjang !== filterJenjang) return false;
+        if (filterKelas !== 'ALL' && rKelas !== filterKelas) return false;
+        if (filterMapel !== 'ALL' && rMapel !== filterMapel) return false;
+        if (filterTipe !== 'ALL' && rTipe !== filterTipe) return false;
+        if (query && !rNo.includes(query) && !rNama.includes(query)) return false;
+        return true;
+      });
     }
 
     function renderResultsTable() {
-      const filterMapel = document.getElementById('resultFilterMapel').value || 'ALL';
-      const filtered = state.results.filter(r => filterMapel === 'ALL' || r.mapel === filterMapel);
+      const filtered = getFilteredResults();
 
       document.getElementById('recTotal').textContent = filtered.length;
       if (filtered.length > 0) {
@@ -3197,7 +3390,7 @@
       const tbody = document.getElementById('resultsTableBody');
       tbody.innerHTML = '';
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:20px;">Belum ada data hasil koreksi tersimpan.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:20px;">Tidak ada data hasil koreksi yang sesuai dengan filter.</td></tr>';
       } else {
         filtered.forEach((r, idx) => {
           const tr = document.createElement('tr');
@@ -3262,12 +3455,13 @@
     }
 
     function exportResultsCsv() {
-      if (!state.results.length) {
-        showToast('Belum ada data untuk diekspor.', 'warning');
+      const filtered = getFilteredResults();
+      if (!filtered.length) {
+        showToast('Belum ada data pada filter aktif untuk diekspor.', 'warning');
         return;
       }
       const headers = ['No Peserta', 'Nama Siswa', 'Jenjang', 'Kelas', 'Mapel', 'Tipe Soal', 'Benar', 'Salah', 'Kosong', 'Nilai'];
-      const rows = state.results.map(r => [
+      const rows = filtered.map(r => [
         `"${r.no_peserta}"`,
         `"${r.nama_siswa}"`,
         r.jenjang,
@@ -3290,30 +3484,220 @@
     }
 
     function exportBackupJson() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const backupPayload = {
+        exported_at: new Date().toISOString(),
+        version: 'ljk-scanner-v3',
+        jenjang: state.jenjang,
+        mapel: state.mapel,
+        tipeSoal: state.tipeSoal,
+        subjects: state.subjects,
+        layouts: state.layouts,
+        activeLayoutId: state.activeLayoutId,
+        keys: state.keys,
+        students: state.students,
+        results: state.results
+      };
+      const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Backup_Koreksi_LJK.json';
+      a.download = `Backup_Koreksi_LJK_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      showToast('Backup JSON berhasil diunduh.', 'success');
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object') {
+            throw new Error('Format file JSON tidak valid.');
+          }
+
+          if (Array.isArray(parsed)) {
+            parsed.forEach(item => {
+              if (item && item.no_peserta) {
+                const idx = state.results.findIndex(
+                  r => r.no_peserta === item.no_peserta && r.mapel === item.mapel && r.jenjang === item.jenjang && r.tipe_soal === item.tipe_soal
+                );
+                if (idx >= 0) state.results[idx] = item;
+                else state.results.push(item);
+              }
+            });
+          } else {
+            if (Array.isArray(parsed.subjects) && parsed.subjects.length) {
+              parsed.subjects.forEach(s => {
+                if (s && !state.subjects.includes(s)) state.subjects.push(s);
+              });
+            }
+            if (Array.isArray(parsed.layouts) && parsed.layouts.length) {
+              parsed.layouts.forEach(lay => {
+                if (!lay || !lay.id) return;
+                const idx = state.layouts.findIndex(l => l.id === lay.id);
+                if (idx >= 0) state.layouts[idx] = lay;
+                else state.layouts.push(lay);
+              });
+            }
+            if (parsed.activeLayoutId && state.layouts.some(l => l.id === parsed.activeLayoutId)) {
+              state.activeLayoutId = parsed.activeLayoutId;
+            }
+            if (parsed.keys && typeof parsed.keys === 'object') {
+              Object.keys(parsed.keys).forEach(kId => {
+                state.keys[kId] = parsed.keys[kId];
+              });
+            }
+            if (Array.isArray(parsed.students) && parsed.students.length) {
+              state.students = parsed.students;
+            }
+            if (Array.isArray(parsed.results)) {
+              parsed.results.forEach(r => {
+                if (!r || !r.no_peserta) return;
+                const idx = state.results.findIndex(
+                  item => String(item.no_peserta).trim() === String(r.no_peserta).trim() &&
+                          String(item.mapel).trim() === String(r.mapel).trim() &&
+                          String(item.jenjang).trim() === String(r.jenjang).trim() &&
+                          String(item.tipe_soal).trim() === String(r.tipe_soal).trim()
+                );
+                if (idx >= 0) state.results[idx] = r;
+                else state.results.push(r);
+              });
+            }
+          }
+
+          saveLocalState();
+          populateContextDropdowns();
+          populateResultFilters();
+          syncStudentArraysWithLayoutAndKey();
+          renderKeyEditor();
+          renderManualAnswerList();
+          renderResultsTable();
+          recalculateScores();
+          showToast(`Import JSON berhasil! Total ${state.results.length} data rekap dimuat.`, 'success');
+        } catch (err) {
+          showToast('Gagal mengimpor JSON: ' + err.message, 'error');
+        }
+      };
+      reader.onerror = () => showToast('Gagal membaca file JSON.', 'error');
+      reader.readAsText(file);
+      event.target.value = '';
     }
 
     /* =========================
        GOOGLE SHEETS SYNC
        ========================= */
+    function fetchJsonpFromSheets(urlWithParams) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__ljkSheetsCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const script = document.createElement('script');
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error('Waktu koneksi ke Google Sheets habis (timeout).'));
+        }, 15000);
+
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('Gagal memuat skrip dari Google Apps Script. Pastikan deployment diset "Anyone".'));
+        };
+
+        const sep = urlWithParams.includes('?') ? '&' : '?';
+        script.src = `${urlWithParams}${sep}callback=${cbName}&_t=${Date.now()}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    async function fetchSheetsGet(targetUrl, queryString) {
+      const fullUrl = `${targetUrl}?${queryString}&_t=${Date.now()}`;
+      try {
+        const res = await fetch(fullUrl, { method: 'GET', redirect: 'follow' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (_) {
+        return await fetchJsonpFromSheets(fullUrl);
+      }
+    }
+
     async function sendRecordToSheets(action, dataObj) {
       const targetUrl = getResolvedSheetsUrl();
-      if (!targetUrl) return;
+      if (!targetUrl) return false;
+      const bodyStr = JSON.stringify({ action, data: dataObj });
       try {
         await fetch(targetUrl, {
           method: 'POST',
           mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action, data: dataObj })
+          redirect: 'follow',
+          body: bodyStr
         });
+        return true;
       } catch (err) {
         console.warn('Sync POST gagal:', err);
+        return false;
+      }
+    }
+
+    async function pushAllLocalDataToSheets(targetUrl) {
+      const keyIds = Object.keys(state.keys);
+      for (const kId of keyIds) {
+        const k = state.keys[kId];
+        if (!k || !Array.isArray(k.items) || !k.items.length) continue;
+        await sendRecordToSheets('save_kunci', {
+          jenjang: k.jenjang,
+          mapel: k.mapel,
+          tipe_soal: k.tipe_soal,
+          jumlah_soal: k.items.length,
+          opsi: Array.isArray(k.options) ? k.options.join(',') : 'A,B,C,D',
+          bobot: k.items[0] ? k.items[0].weight : 2,
+          kunci_json: k.items
+        });
+      }
+
+      for (const lay of state.layouts) {
+        await sendRecordToSheets('save_format', {
+          id_format: lay.id,
+          nama_format: lay.name,
+          digit_peserta: lay.digits,
+          jumlah_soal: lay.questions,
+          kolom_soal: lay.columns,
+          opsi: Array.isArray(lay.options) ? lay.options.join(',') : 'A,B,C,D',
+          zona_peserta_json: {
+            ...lay.participantZone,
+            dotOffsets: lay.participantDotOffsets || {}
+          },
+          zona_jawaban_json: {
+            ...lay.answerZone,
+            dotOffsets: lay.answerDotOffsets || {}
+          },
+          threshold: Number(document.getElementById('thresholdSlider')?.value || 135)
+        });
+      }
+
+      if (state.results.length > 0) {
+        await fetch(targetUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          redirect: 'follow',
+          body: JSON.stringify({
+            action: 'batch_rekap',
+            rows: state.results
+          })
+        }).catch(() => {});
       }
     }
 
@@ -3329,21 +3713,65 @@
       const statusText = document.getElementById('syncStatusText');
       try {
         if (statusText) statusText.textContent = 'Menyinkronkan...';
-        const res = await fetch(`${targetUrl}?action=init`);
-        const json = await res.json();
-        if (!json.ok) throw new Error(json.error || 'Gagal init');
 
-        if (Array.isArray(json.siswa)) state.students = json.siswa;
+        if (manualTrigger) {
+          await pushAllLocalDataToSheets(targetUrl);
+        }
+
+        let json = await fetchSheetsGet(targetUrl, 'action=init');
+        if (!json.ok && String(json.error || '').includes('setupSheets')) {
+          await fetchSheetsGet(targetUrl, 'action=setup');
+          json = await fetchSheetsGet(targetUrl, 'action=init');
+        }
+        if (!json.ok) throw new Error(json.error || 'Gagal membaca data dari spreadsheet');
+
+        if (Array.isArray(json.siswa) && json.siswa.length) state.students = json.siswa;
         if (Array.isArray(json.kunci)) {
           json.kunci.forEach(k => {
             const id = `${k.jenjang}__${k.mapel}__${k.tipe_soal}`;
-            state.keys[id] = {
-              jenjang: String(k.jenjang),
-              mapel: k.mapel,
-              tipe_soal: k.tipe_soal,
-              options: String(k.opsi || 'A,B,C,D').split(','),
-              items: Array.isArray(k.kunci_json) ? k.kunci_json : []
+            const parsedItems = Array.isArray(k.kunci_json) ? k.kunci_json : [];
+            if (parsedItems.length > 0) {
+              state.keys[id] = {
+                jenjang: String(k.jenjang),
+                mapel: k.mapel,
+                tipe_soal: k.tipe_soal,
+                options: String(k.opsi || 'A,B,C,D').split(','),
+                items: parsedItems
+              };
+            }
+          });
+        }
+        if (Array.isArray(json.rekap) && json.rekap.length) {
+          json.rekap.forEach(r => {
+            const noP = String(r.no_peserta || '').trim();
+            const mapelR = String(r.mapel || '').trim();
+            const jenjangR = String(r.jenjang || '').trim();
+            const tipeR = String(r.tipe_soal || '').trim();
+            const existingIdx = state.results.findIndex(
+              item => String(item.no_peserta).trim() === noP &&
+                      String(item.mapel).trim() === mapelR &&
+                      String(item.jenjang).trim() === jenjangR &&
+                      String(item.tipe_soal).trim() === tipeR
+            );
+            const normalized = {
+              id: `${r.timestamp || Date.now()}_${noP}`,
+              timestamp: r.timestamp || new Date().toISOString(),
+              no_peserta: noP,
+              nama_siswa: String(r.nama_siswa || ''),
+              jenjang: jenjangR,
+              kelas: String(r.kelas || ''),
+              mapel: mapelR,
+              tipe_soal: tipeR,
+              benar: Number(r.benar || 0),
+              salah: Number(r.salah || 0),
+              kosong: Number(r.kosong || 0),
+              perlu_cek: Number(r.perlu_cek || 0),
+              nilai: Number(r.nilai || 0),
+              detail_jawaban_json: Array.isArray(r.detail_jawaban_json) ? r.detail_jawaban_json : [],
+              status_koreksi: String(r.status_koreksi || 'Sheets')
             };
+            if (existingIdx >= 0) state.results[existingIdx] = normalized;
+            else state.results.push(normalized);
           });
         }
         if (Array.isArray(json.format) && json.format.length) {
@@ -3368,11 +3796,13 @@
 
         saveLocalState();
         populateContextDropdowns();
+        populateResultFilters();
         syncStudentArraysWithLayoutAndKey();
         renderKeyEditor();
         renderManualAnswerList();
+        renderResultsTable();
         if (statusText) statusText.textContent = 'Tersinkron Sheets';
-        if (manualTrigger) showToast('Data berhasil disinkronkan dari Google Sheets.', 'success');
+        if (manualTrigger) showToast(`Sinkronisasi 2 arah berhasil (${state.results.length} rekap, ${Object.keys(state.keys).length} kunci).`, 'success');
       } catch (err) {
         if (statusText) statusText.textContent = 'Mode Offline/Lokal';
         if (manualTrigger) showToast('Gagal menyinkronkan Sheets: ' + err.message, 'warning');
@@ -3392,7 +3822,7 @@
       recalculateScores();
       populateLayoutForm();
       renderLayoutPreviewCanvas();
-      populateResultSubjectFilter();
+      populateResultFilters();
       renderResultsTable();
 
       setupCameraOverlayPointerEvents();
