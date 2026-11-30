@@ -756,9 +756,29 @@
       border-left-color: #ef4444;
     }
 
-    /* Simple Mobile Mode & Portrait Responsiveness */
-    body.simple-mobile .secondary-only {
-      display: none !important;
+    /* Unified Camera & Scan Quick Action Bar */
+    .scanner-quick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .scanner-quick-bar .toggle-chip.active-chip {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    #cameraOverlayCanvas.interactive-corners {
+      pointer-events: auto;
+      cursor: grab;
+      touch-action: none;
     }
 
     @media (max-width: 960px) {
@@ -827,9 +847,6 @@
           <span class="sync-dot"></span>
           <span id="syncStatusText">Siap (Lokal + Sheets)</span>
         </span>
-        <button type="button" id="simpleMobileBtn" class="btn btn-secondary btn-sm" onclick="toggleSimpleMobileMode()">
-          Mode HP: Standar
-        </button>
         <button type="button" class="btn btn-primary btn-sm" onclick="syncFromGoogleSheets(true)">
           Sinkron Sheets
         </button>
@@ -912,17 +929,31 @@
                 <select id="cameraDeviceSelect" class="select" style="max-width:200px;" onchange="switchCameraDevice()"></select>
                 <label class="toggle-chip" style="background:#1e293b; color:#e2e8f0; border-color:#334155;">
                   <input type="checkbox" id="autoStraightenCameraCheckbox" checked />
-                  <span>Auto Luruskan</span>
+                  <span>Auto Luruskan saat Jepret</span>
                 </label>
                 <div class="btn-group">
-                  <button type="button" class="btn btn-success btn-sm" onclick="captureCameraFrame()">Ambil &amp; Luruskan</button>
+                  <button type="button" class="btn btn-success btn-sm" onclick="captureCameraFrame()">Jepret &amp; Scan</button>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="stopCamera()">Tutup</button>
                 </div>
               </div>
             </div>
 
-            <!-- Calibration Controls -->
-            <div class="calibration-bar secondary-only">
+            <!-- Unified Controls (Before & After Capture) -->
+            <div class="scanner-quick-bar">
+              <label id="dragCornersChip" class="toggle-chip">
+                <input type="checkbox" id="dragCornersCheckbox" onchange="handleDragCornersToggle()" />
+                <span>Geser 4 Sudut</span>
+              </label>
+              <label id="showOverlayChip" class="toggle-chip active-chip">
+                <input type="checkbox" id="showOverlayCheckbox" checked onchange="handleShowOverlayToggle()" />
+                <span>Titik Deteksi</span>
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="handleStraightenAction()">Luruskan Bingkai</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="handleRescanAction()">Scan Ulang</button>
+            </div>
+
+            <!-- Calibration Sliders -->
+            <div class="calibration-bar">
               <div class="cal-item">
                 <label for="thresholdSlider">Ambang Batas Gelap: <strong id="thresholdVal">135</strong></label>
                 <input id="thresholdSlider" type="range" min="60" max="220" value="135" oninput="handleCalibrationChange()" />
@@ -931,27 +962,6 @@
                 <label for="contrastSlider">Kontras Citra: <strong id="contrastVal">20</strong>%</label>
                 <input id="contrastSlider" type="range" min="-30" max="80" value="20" oninput="handleCalibrationChange()" />
               </div>
-              <div class="cal-item">
-                <label>Kalibrasi Sudut &amp; Luruskan</label>
-                <div class="cal-toggles">
-                  <label class="toggle-chip">
-                    <input type="checkbox" id="dragCornersCheckbox" onchange="renderScanCanvas()" />
-                    <span>Geser 4 Sudut</span>
-                  </label>
-                  <label class="toggle-chip">
-                    <input type="checkbox" id="showOverlayCheckbox" checked onchange="renderScanCanvas()" />
-                    <span>Titik Deteksi</span>
-                  </label>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="autoDetectAndStraightenCurrentImage()">Luruskan Bingkai</button>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="reScanCurrentImage()">Scan Ulang</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Mobile Quick Action Row -->
-            <div class="btn-group" style="margin-bottom:10px;">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="autoDetectAndStraightenCurrentImage()">Luruskan Bingkai</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="reScanCurrentImage()">Scan Ulang</button>
             </div>
 
             <!-- Main Scan Canvas -->
@@ -1301,8 +1311,10 @@
       answerOverrides: [],
       answerAmbiguous: [],
       manualFilter: 'all',
-      simpleMobileMode: false,
       draggingCornerIndex: -1,
+      cameraManualQuad: null,
+      cameraDraggingCornerIndex: -1,
+      cameraOverlayLayout: null,
       layoutDragState: null,
       cameraStream: null,
       cameraDetectRaf: null,
@@ -1360,8 +1372,7 @@
           activeLayoutId: state.activeLayoutId,
           keys: state.keys,
           students: state.students,
-          results: state.results,
-          simpleMobileMode: state.simpleMobileMode
+          results: state.results
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {
@@ -1390,20 +1401,83 @@
         if (parsed.keys && typeof parsed.keys === 'object') state.keys = parsed.keys;
         if (Array.isArray(parsed.students)) state.students = parsed.students;
         if (Array.isArray(parsed.results)) state.results = parsed.results;
-        if (typeof parsed.simpleMobileMode === 'boolean') state.simpleMobileMode = parsed.simpleMobileMode;
       } catch (e) {
         console.warn('Gagal memuat state lokal:', e);
       }
     }
 
-    function toggleSimpleMobileMode(forceValue = null) {
-      state.simpleMobileMode = typeof forceValue === 'boolean' ? forceValue : !state.simpleMobileMode;
-      document.body.classList.toggle('simple-mobile', state.simpleMobileMode);
-      const btn = document.getElementById('simpleMobileBtn');
-      if (btn) {
-        btn.textContent = state.simpleMobileMode ? 'Mode HP: Sederhana' : 'Mode HP: Standar';
+    function handleDragCornersToggle() {
+      const chk = document.getElementById('dragCornersCheckbox');
+      const chip = document.getElementById('dragCornersChip');
+      const overlay = document.getElementById('cameraOverlayCanvas');
+      const enabled = Boolean(chk && chk.checked);
+
+      if (chip) chip.classList.toggle('active-chip', enabled);
+      if (overlay) overlay.classList.toggle('interactive-corners', enabled);
+
+      if (enabled && state.cameraStream && !state.cameraManualQuad) {
+        state.cameraManualQuad = state.lastLiveCameraQuad
+          ? state.lastLiveCameraQuad.map(p => ({ x: p.x, y: p.y }))
+          : [
+              { x: 0.08, y: 0.08 },
+              { x: 0.92, y: 0.08 },
+              { x: 0.92, y: 0.92 },
+              { x: 0.08, y: 0.92 }
+            ];
       }
-      saveLocalState();
+      renderScanCanvas();
+    }
+
+    function handleShowOverlayToggle() {
+      const chk = document.getElementById('showOverlayCheckbox');
+      const chip = document.getElementById('showOverlayChip');
+      if (chip && chk) chip.classList.toggle('active-chip', chk.checked);
+      renderScanCanvas();
+    }
+
+    function handleStraightenAction() {
+      if (state.cameraStream) {
+        const video = document.getElementById('cameraVideo');
+        if (!video || video.readyState < 2) {
+          showToast('Kamera belum siap.', 'warning');
+          return;
+        }
+        const detected = detectSheetFrameCorners(video) || [
+          { x: 0.08, y: 0.08 },
+          { x: 0.92, y: 0.08 },
+          { x: 0.92, y: 0.92 },
+          { x: 0.08, y: 0.92 }
+        ];
+        state.cameraManualQuad = detected.map(p => ({ x: p.x, y: p.y }));
+        const chk = document.getElementById('dragCornersCheckbox');
+        if (chk) {
+          chk.checked = true;
+          handleDragCornersToggle();
+        }
+        showToast('Bingkai kamera diselaraskan ke 4 sudut kertas. Anda bisa menggesernya atau klik Jepret & Scan.', 'success');
+        return;
+      }
+      autoDetectAndStraightenCurrentImage();
+    }
+
+    function handleRescanAction() {
+      if (state.cameraStream) {
+        state.cameraManualQuad = null;
+        state.lastLiveCameraQuad = null;
+        const chk = document.getElementById('dragCornersCheckbox');
+        if (chk) {
+          chk.checked = false;
+          handleDragCornersToggle();
+        }
+        const showChk = document.getElementById('showOverlayCheckbox');
+        if (showChk) {
+          showChk.checked = true;
+          handleShowOverlayToggle();
+        }
+        showToast('Deteksi bingkai kamera diulang secara langsung.', 'info');
+        return;
+      }
+      reScanCurrentImage(false);
     }
 
     function switchTab(tabName) {
@@ -1597,9 +1671,14 @@
             drawW = overlay.height * vidRatio;
             offX = (overlay.width - drawW) / 2;
           }
+          state.cameraOverlayLayout = { offX, offY, drawW, drawH };
 
-          if (state.lastLiveCameraQuad) {
-            const pts = state.lastLiveCameraQuad.map(p => ({
+          const dragCornersOn = document.getElementById('dragCornersCheckbox') && document.getElementById('dragCornersCheckbox').checked;
+          const showDotsOn = document.getElementById('showOverlayCheckbox') && document.getElementById('showOverlayCheckbox').checked;
+          const activeQuad = (dragCornersOn && state.cameraManualQuad) ? state.cameraManualQuad : state.lastLiveCameraQuad;
+
+          if (activeQuad) {
+            const pts = activeQuad.map(p => ({
               x: offX + p.x * drawW,
               y: offY + p.y * drawH
             }));
@@ -1611,30 +1690,61 @@
               else ctx.lineTo(pt.x, pt.y);
             });
             ctx.closePath();
-            ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+            ctx.fillStyle = dragCornersOn ? 'rgba(245, 158, 11, 0.14)' : 'rgba(16, 185, 129, 0.16)';
             ctx.fill();
-            ctx.strokeStyle = '#10b981';
+            ctx.strokeStyle = dragCornersOn ? '#f59e0b' : '#10b981';
             ctx.lineWidth = 3;
             ctx.stroke();
 
-            pts.forEach(pt => {
+            if (showDotsOn) {
+              const layout = getActiveLayout();
+              const { participantDots, answerDots } = computeBubbleGridPoints(layout, activeQuad);
+              participantDots.forEach(group => {
+                group.forEach(b => {
+                  ctx.beginPath();
+                  ctx.arc(offX + b.x * drawW, offY + b.y * drawH, 2.3, 0, Math.PI * 2);
+                  ctx.fillStyle = 'rgba(59, 130, 246, 0.85)';
+                  ctx.fill();
+                });
+              });
+              answerDots.forEach(qItem => {
+                qItem.options.forEach(opt => {
+                  ctx.beginPath();
+                  ctx.arc(offX + opt.x * drawW, offY + opt.y * drawH, 2.3, 0, Math.PI * 2);
+                  ctx.fillStyle = 'rgba(16, 185, 129, 0.9)';
+                  ctx.fill();
+                });
+              });
+            }
+
+            const cornerLabels = ['TL', 'TR', 'BR', 'BL'];
+            pts.forEach((pt, i) => {
               ctx.beginPath();
-              ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
-              ctx.fillStyle = '#10b981';
+              ctx.arc(pt.x, pt.y, dragCornersOn ? 14 : 6, 0, Math.PI * 2);
+              ctx.fillStyle = dragCornersOn ? '#f59e0b' : '#10b981';
               ctx.fill();
               ctx.strokeStyle = '#ffffff';
               ctx.lineWidth = 2;
               ctx.stroke();
+              if (dragCornersOn) {
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 10px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(cornerLabels[i], pt.x, pt.y);
+              }
             });
             ctx.restore();
 
             if (guideStatus) {
-              guideStatus.textContent = 'Lembar LJK terdeteksi! Siap dijepret.';
-              guideStatus.style.background = 'rgba(4, 120, 87, 0.92)';
+              guideStatus.textContent = dragCornersOn
+                ? 'Geser 4 titik sudut kuning ke tepi LJK lalu klik Jepret & Scan'
+                : 'Lembar LJK terdeteksi! Titik deteksi selaras — siap dijepret.';
+              guideStatus.style.background = dragCornersOn ? 'rgba(180, 83, 9, 0.92)' : 'rgba(4, 120, 87, 0.92)';
               guideStatus.style.color = '#ecfdf5';
             }
           } else if (guideStatus) {
-            guideStatus.textContent = 'Mencari 4 sudut kertas LJK... Posisikan kertas dengan jelas';
+            guideStatus.textContent = 'Mencari 4 sudut kertas LJK... Atau centang "Geser 4 Sudut"';
             guideStatus.style.background = 'rgba(2, 6, 23, 0.84)';
             guideStatus.style.color = '#e0f2fe';
           }
@@ -1652,11 +1762,68 @@
         state.cameraDetectRaf = null;
       }
       state.lastLiveCameraQuad = null;
+      state.cameraManualQuad = null;
+      state.cameraDraggingCornerIndex = -1;
       const overlay = document.getElementById('cameraOverlayCanvas');
       if (overlay) {
+        overlay.classList.remove('interactive-corners');
         const ctx = overlay.getContext('2d');
         ctx.clearRect(0, 0, overlay.width, overlay.height);
       }
+    }
+
+    function setupCameraOverlayPointerEvents() {
+      const overlay = document.getElementById('cameraOverlayCanvas');
+      if (!overlay) return;
+
+      const getVideoNormPos = (evt) => {
+        const rect = overlay.getBoundingClientRect();
+        const cx = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const cy = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        const px = ((cx - rect.left) / rect.width) * overlay.width;
+        const py = ((cy - rect.top) / rect.height) * overlay.height;
+        const lay = state.cameraOverlayLayout || { offX: 0, offY: 0, drawW: overlay.width, drawH: overlay.height };
+        return {
+          x: Math.min(1, Math.max(0, (px - lay.offX) / Math.max(1, lay.drawW))),
+          y: Math.min(1, Math.max(0, (py - lay.offY) / Math.max(1, lay.drawH)))
+        };
+      };
+
+      const onDown = (evt) => {
+        const dragEnabled = document.getElementById('dragCornersCheckbox') && document.getElementById('dragCornersCheckbox').checked;
+        if (!dragEnabled || !state.cameraStream || !state.cameraManualQuad) return;
+        const pos = getVideoNormPos(evt);
+        let bestIdx = -1;
+        let bestDist = 0.08;
+        state.cameraManualQuad.forEach((pt, idx) => {
+          const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = idx;
+          }
+        });
+        if (bestIdx >= 0) {
+          state.cameraDraggingCornerIndex = bestIdx;
+          evt.preventDefault();
+        }
+      };
+
+      const onMove = (evt) => {
+        if (state.cameraDraggingCornerIndex < 0 || !state.cameraManualQuad) return;
+        state.cameraManualQuad[state.cameraDraggingCornerIndex] = getVideoNormPos(evt);
+        evt.preventDefault();
+      };
+
+      const onUp = () => {
+        state.cameraDraggingCornerIndex = -1;
+      };
+
+      overlay.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      overlay.addEventListener('touchstart', onDown, { passive: false });
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp);
     }
 
     function stopCamera() {
@@ -1684,14 +1851,17 @@
       c.height = video.videoHeight || 720;
       c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
 
+      const dragCornersOn = document.getElementById('dragCornersCheckbox') && document.getElementById('dragCornersCheckbox').checked;
       const autoStraighten = !document.getElementById('autoStraightenCameraCheckbox') || document.getElementById('autoStraightenCameraCheckbox').checked;
-      const liveQuadSnapshot = state.lastLiveCameraQuad ? state.lastLiveCameraQuad.map(p => ({ x: p.x, y: p.y })) : null;
+      const chosenQuad = (dragCornersOn && state.cameraManualQuad)
+        ? state.cameraManualQuad.map(p => ({ x: p.x, y: p.y }))
+        : (state.lastLiveCameraQuad ? state.lastLiveCameraQuad.map(p => ({ x: p.x, y: p.y })) : null);
 
       const img = new Image();
       img.onload = () => {
         stopCamera();
-        if (autoStraighten) {
-          processAndStraightenCapturedImage(img, 'Foto kamera dicocokkan bingkainya, diluruskan & dipindai.', liveQuadSnapshot);
+        if (autoStraighten || chosenQuad) {
+          processAndStraightenCapturedImage(img, 'Foto kamera diluruskan sesuai 4 sudut bingkai & dipindai.', chosenQuad);
         } else {
           state.sourceImage = img;
           document.getElementById('emptyCanvasPlaceholder').classList.add('hidden');
@@ -3136,10 +3306,6 @@
        ========================= */
     window.addEventListener('DOMContentLoaded', () => {
       loadLocalState();
-      if (window.innerWidth <= 640 && localStorage.getItem(STORAGE_KEY) === null) {
-        state.simpleMobileMode = true;
-      }
-      toggleSimpleMobileMode(state.simpleMobileMode);
 
       populateContextDropdowns();
       syncStudentArraysWithLayoutAndKey();
@@ -3151,6 +3317,7 @@
       populateResultSubjectFilter();
       renderResultsTable();
 
+      setupCameraOverlayPointerEvents();
       setupScanCanvasPointerEvents();
       setupLayoutPreviewPointerEvents();
       syncFromGoogleSheets(false);
