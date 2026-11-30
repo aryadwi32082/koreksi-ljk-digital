@@ -1427,11 +1427,22 @@
             <div class="card-header">
               <div>
                 <h2 class="card-title">Pratinjau Titik Deteksi Zona</h2>
-                <p class="card-desc">Titik biru = digit nomor peserta (0–9); titik hijau = opsi jawaban soal.</p>
+                <p class="card-desc">Seret titik sudut zona atau aktifkan mode <strong>Geser Per Dot</strong> untuk menggeser tiap bulatan nomor peserta maupun jawaban secara presisi.</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.76rem;font-weight:600;color:var(--text-muted);cursor:pointer">
+                  <input id="enableZoneDragCheckbox" type="checkbox" checked onchange="renderLayoutPreviewCanvas()" />
+                  <span>Geser Kotak/Sudut</span>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.76rem;font-weight:700;color:var(--primary);cursor:pointer">
+                  <input id="enablePerDotDragCheckbox" type="checkbox" onchange="renderLayoutPreviewCanvas()" />
+                  <span>Geser Per Dot</span>
+                </label>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="resetPerDotOffsets()">Reset Geser Dot</button>
               </div>
             </div>
             <div class="canvas-frame" style="min-height:440px">
-              <canvas id="layoutPreviewCanvas"></canvas>
+              <canvas id="layoutPreviewCanvas" style="width:100%;height:auto;display:block;touch-action:none;cursor:grab"></canvas>
             </div>
           </div>
         </div>
@@ -1747,7 +1758,9 @@
           columns: 4,
           optionCount: 4,
           participantZone: { x1: 0.04, y1: 0.24, x2: 0.22, y2: 0.39 },
-          answerZone: { x1: 0.04, y1: 0.43, x2: 0.96, y2: 0.64 }
+          answerZone: { x1: 0.04, y1: 0.43, x2: 0.96, y2: 0.64 },
+          participantDotOffsets: {},
+          answerDotOffsets: {}
         }
       ];
     }
@@ -1787,6 +1800,7 @@
         { x: 0.06, y: 0.94 }
       ],
       draggingCornerIndex: -1,
+      layoutDragState: null,
       cameraStream: null,
       sheetsWebAppUrl: PERMANENT_SHEETS_URL
     };
@@ -2492,15 +2506,30 @@
 
       const pz = layout.participantZone;
       const digitCols = Math.max(1, Number(layout.participantDigits) || 8);
+      const pOffsets = layout.participantDotOffsets || {};
       const participantGrid = [];
 
       for (let col = 0; col < digitCols; col++) {
-        const u = pz.x1 + ((col + 0.5) / digitCols) * (pz.x2 - pz.x1);
+        const baseU = pz.x1 + ((col + 0.5) / digitCols) * (pz.x2 - pz.x1);
         const rows = [];
         for (let digit = 0; digit <= 9; digit++) {
-          const v = pz.y1 + ((digit + 0.5) / 10) * (pz.y2 - pz.y1);
+          const baseV = pz.y1 + ((digit + 0.5) / 10) * (pz.y2 - pz.y1);
+          const off = pOffsets[`${col}_${digit}`] || { du: 0, dv: 0 };
+          const u = baseU + (Number(off.du) || 0);
+          const v = baseV + (Number(off.dv) || 0);
           const pt = mapQuadPoint(u, v, width, height);
-          rows.push({ digit: String(digit), x: pt.x, y: pt.y });
+          rows.push({
+            digit: String(digit),
+            digitIndex: col,
+            rowIndex: digit,
+            baseU,
+            baseV,
+            u,
+            v,
+            hasOffset: Math.hypot(Number(off.du) || 0, Number(off.dv) || 0) > 0.0005,
+            x: pt.x,
+            y: pt.y
+          });
         }
         participantGrid.push({ digitIndex: col, rows });
       }
@@ -2510,6 +2539,7 @@
       const cols = Math.max(1, Math.min(4, Number(layout.columns) || 2));
       const rowsPerCol = Math.ceil(qCount / cols);
       const optLabels = getOptionLabels(keyProf.optionCount || layout.optionCount || 4);
+      const aOffsets = layout.answerDotOffsets || {};
       const answerGrid = [];
 
       for (let q = 0; q < qCount; q++) {
@@ -2523,12 +2553,25 @@
         const optStartU = blockStartU + colWidthU * 0.25;
         const optEndU = blockEndU - colWidthU * 0.04;
 
-        const v = az.y1 + ((rowIdx + 0.5) / rowsPerCol) * (az.y2 - az.y1);
+        const baseV = az.y1 + ((rowIdx + 0.5) / rowsPerCol) * (az.y2 - az.y1);
         const options = optLabels.map((lbl, oIdx) => {
           const ratio = optLabels.length === 1 ? 0.5 : oIdx / (optLabels.length - 1);
-          const u = optStartU + (optEndU - optStartU) * ratio;
+          const baseU = optStartU + (optEndU - optStartU) * ratio;
+          const off = aOffsets[`${q}_${lbl}`] || { du: 0, dv: 0 };
+          const u = baseU + (Number(off.du) || 0);
+          const v = baseV + (Number(off.dv) || 0);
           const pt = mapQuadPoint(u, v, width, height);
-          return { label: lbl, x: pt.x, y: pt.y };
+          return {
+            label: lbl,
+            questionIndex: q,
+            baseU,
+            baseV,
+            u,
+            v,
+            hasOffset: Math.hypot(Number(off.du) || 0, Number(off.dv) || 0) > 0.0005,
+            x: pt.x,
+            y: pt.y
+          };
         });
 
         answerGrid.push({ questionIndex: q, options });
@@ -3003,7 +3046,9 @@
                 y1: Number(az.y1 ?? az.y ?? 0.59),
                 x2: Number(az.x2 ?? ((az.x ?? 0.12) + (az.w ?? 0.76))),
                 y2: Number(az.y2 ?? ((az.y ?? 0.59) + (az.h ?? 0.31)))
-              }
+              },
+              participantDotOffsets: (pz && typeof pz.dotOffsets === 'object' && pz.dotOffsets !== null) ? pz.dotOffsets : {},
+              answerDotOffsets: (az && typeof az.dotOffsets === 'object' && az.dotOffsets !== null) ? az.dotOffsets : {}
             };
           });
 
@@ -3612,7 +3657,9 @@
       const newPreset = {
         ...JSON.parse(JSON.stringify(current)),
         id: `FORMAT_${Date.now()}`,
-        name: `${current.name} (Salinan)`
+        name: `${current.name} (Salinan)`,
+        participantDotOffsets: JSON.parse(JSON.stringify(current.participantDotOffsets || {})),
+        answerDotOffsets: JSON.parse(JSON.stringify(current.answerDotOffsets || {}))
       };
       state.layoutPresets.push(newPreset);
       state.activeLayoutId = newPreset.id;
@@ -3715,13 +3762,15 @@
             x1: Number(layoutObj.participantZone.x1),
             y1: Number(layoutObj.participantZone.y1),
             x2: Number(layoutObj.participantZone.x2),
-            y2: Number(layoutObj.participantZone.y2)
+            y2: Number(layoutObj.participantZone.y2),
+            dotOffsets: layoutObj.participantDotOffsets || {}
           },
           zona_jawaban_json: {
             x1: Number(layoutObj.answerZone.x1),
             y1: Number(layoutObj.answerZone.y1),
             x2: Number(layoutObj.answerZone.x2),
-            y2: Number(layoutObj.answerZone.y2)
+            y2: Number(layoutObj.answerZone.y2),
+            dotOffsets: layoutObj.answerDotOffsets || {}
           },
           threshold: thresholdVal
         }
@@ -3793,6 +3842,13 @@
       const az = lp.answerZone;
 
       ctx.save();
+      ctx.fillStyle = 'rgba(37, 99, 235, 0.06)';
+      ctx.fillRect(
+        pz.x1 * previewW,
+        pz.y1 * previewH,
+        (pz.x2 - pz.x1) * previewW,
+        (pz.y2 - pz.y1) * previewH
+      );
       ctx.strokeStyle = '#2563eb';
       ctx.lineWidth = 2;
       ctx.strokeRect(
@@ -3802,6 +3858,13 @@
         (pz.y2 - pz.y1) * previewH
       );
 
+      ctx.fillStyle = 'rgba(5, 150, 105, 0.06)';
+      ctx.fillRect(
+        az.x1 * previewW,
+        az.y1 * previewH,
+        (az.x2 - az.x1) * previewW,
+        (az.y2 - az.y1) * previewH
+      );
       ctx.strokeStyle = '#059669';
       ctx.lineWidth = 2;
       ctx.strokeRect(
@@ -3812,45 +3875,286 @@
       );
 
       const { participantGrid, answerGrid } = computeCustomLayoutSamplingPoints(previewW, previewH);
+      const perDotEnabled = Boolean(document.getElementById('enablePerDotDragCheckbox') && document.getElementById('enablePerDotDragCheckbox').checked);
+      const dotRadius = perDotEnabled ? 5.2 : 3.2;
 
       participantGrid.forEach(col => {
         col.rows.forEach(r => {
           ctx.beginPath();
-          ctx.arc(r.x, r.y, 3.2, 0, Math.PI * 2);
-          ctx.fillStyle = '#2563eb';
+          ctx.arc(r.x, r.y, dotRadius, 0, Math.PI * 2);
+          ctx.fillStyle = r.hasOffset ? '#d97706' : '#2563eb';
           ctx.fill();
+          if (perDotEnabled) {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
         });
       });
 
       answerGrid.forEach(q => {
         q.options.forEach(opt => {
           ctx.beginPath();
-          ctx.arc(opt.x, opt.y, 3.2, 0, Math.PI * 2);
-          ctx.fillStyle = '#059669';
+          ctx.arc(opt.x, opt.y, dotRadius, 0, Math.PI * 2);
+          ctx.fillStyle = opt.hasOffset ? '#d97706' : '#059669';
           ctx.fill();
+          if (perDotEnabled) {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
         });
       });
+
+      const dragEnabled = !document.getElementById('enableZoneDragCheckbox') || document.getElementById('enableZoneDragCheckbox').checked;
+      if (dragEnabled) {
+        const drawZoneHandles = (zone, fillColor, tagPrefix) => {
+          const pts = [
+            { x: zone.x1 * previewW, y: zone.y1 * previewH, label: `${tagPrefix}1` },
+            { x: zone.x2 * previewW, y: zone.y1 * previewH, label: `${tagPrefix}2` },
+            { x: zone.x2 * previewW, y: zone.y2 * previewH, label: `${tagPrefix}3` },
+            { x: zone.x1 * previewW, y: zone.y2 * previewH, label: `${tagPrefix}4` }
+          ];
+          pts.forEach(pt => {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+            ctx.fillStyle = fillColor;
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 8px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(pt.label, pt.x, pt.y);
+          });
+        };
+
+        drawZoneHandles(pz, '#1d4ed8', 'P');
+        drawZoneHandles(az, '#047857', 'J');
+      }
 
       ctx.restore();
     }
 
-    function populateResultSubjectFilter() {
-      const sel = document.getElementById('filterResSubject');
-      if (!sel) return;
-      const prev = sel.value;
-      sel.innerHTML = '<option value="ALL">Semua Mapel</option>';
-      const allSubjects = Array.from(new Set([
-        ...state.subjects,
-        ...state.results.map(r => r.subject).filter(Boolean)
-      ]));
-      allSubjects.forEach(subj => {
-        const opt = document.createElement('option');
-        opt.value = subj;
-        opt.textContent = subj;
-        sel.appendChild(opt);
+    function resetPerDotOffsets() {
+      const lp = getActiveLayout();
+      if (!lp) return;
+      lp.participantDotOffsets = {};
+      lp.answerDotOffsets = {};
+      renderLayoutPreviewCanvas();
+      renderScanCanvas();
+      if (state.sourceImage) runOmrDetection();
+      showToast('Seluruh pergeseran per dot dikembalikan ke posisi grid standar.', 'info');
+    }
+
+    function unmapQuadPoint(px, py, width, height) {
+      let u = 0.5;
+      let v = 0.5;
+      for (let iter = 0; iter < 12; iter++) {
+        const pt = mapQuadPoint(u, v, width, height);
+        const errX = px - pt.x;
+        const errY = py - pt.y;
+        if (Math.hypot(errX, errY) < 0.05) break;
+        const eps = 0.001;
+        const pU = mapQuadPoint(u + eps, v, width, height);
+        const pV = mapQuadPoint(u, v + eps, width, height);
+        const j11 = (pU.x - pt.x) / eps;
+        const j21 = (pU.y - pt.y) / eps;
+        const j12 = (pV.x - pt.x) / eps;
+        const j22 = (pV.y - pt.y) / eps;
+        const det = j11 * j22 - j12 * j21;
+        if (Math.abs(det) < 1e-6) break;
+        u += (j22 * errX - j12 * errY) / det;
+        v += (-j21 * errX + j11 * errY) / det;
+      }
+      return {
+        u: Math.max(0, Math.min(1, u)),
+        v: Math.max(0, Math.min(1, v))
+      };
+    }
+
+    function getLayoutPreviewRelPos(clientX, clientY) {
+      const canvas = document.getElementById('layoutPreviewCanvas');
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width))),
+        y: Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height))),
+        px: ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width,
+        py: ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height,
+        width: canvas.width,
+        height: canvas.height
+      };
+    }
+
+    function onLayoutPreviewDown(clientX, clientY) {
+      const lp = getActiveLayout();
+      if (!lp) return;
+
+      const pos = getLayoutPreviewRelPos(clientX, clientY);
+      const perDotChk = document.getElementById('enablePerDotDragCheckbox');
+      if (perDotChk && perDotChk.checked) {
+        const { participantGrid, answerGrid } = computeCustomLayoutSamplingPoints(pos.width, pos.height);
+        let bestDot = null;
+        let bestDotDist = 14;
+
+        participantGrid.forEach(col => {
+          col.rows.forEach(r => {
+            const d = Math.hypot(r.x - pos.px, r.y - pos.py);
+            if (d < bestDotDist) {
+              bestDotDist = d;
+              bestDot = {
+                mode: 'dot',
+                dotType: 'participant',
+                key: `${r.digitIndex}_${r.rowIndex}`,
+                baseU: r.baseU,
+                baseV: r.baseV
+              };
+            }
+          });
+        });
+
+        answerGrid.forEach(q => {
+          q.options.forEach(opt => {
+            const d = Math.hypot(opt.x - pos.px, opt.y - pos.py);
+            if (d < bestDotDist) {
+              bestDotDist = d;
+              bestDot = {
+                mode: 'dot',
+                dotType: 'answer',
+                key: `${opt.questionIndex}_${opt.label}`,
+                baseU: opt.baseU,
+                baseV: opt.baseV
+              };
+            }
+          });
+        });
+
+        if (bestDot) {
+          state.layoutDragState = bestDot;
+          return;
+        }
+      }
+
+      const chk = document.getElementById('enableZoneDragCheckbox');
+      if (chk && !chk.checked) return;
+
+      const candidates = [
+        { zoneKey: 'participantZone', corner: 'tl', x: lp.participantZone.x1, y: lp.participantZone.y1 },
+        { zoneKey: 'participantZone', corner: 'tr', x: lp.participantZone.x2, y: lp.participantZone.y1 },
+        { zoneKey: 'participantZone', corner: 'br', x: lp.participantZone.x2, y: lp.participantZone.y2 },
+        { zoneKey: 'participantZone', corner: 'bl', x: lp.participantZone.x1, y: lp.participantZone.y2 },
+        { zoneKey: 'answerZone', corner: 'tl', x: lp.answerZone.x1, y: lp.answerZone.y1 },
+        { zoneKey: 'answerZone', corner: 'tr', x: lp.answerZone.x2, y: lp.answerZone.y1 },
+        { zoneKey: 'answerZone', corner: 'br', x: lp.answerZone.x2, y: lp.answerZone.y2 },
+        { zoneKey: 'answerZone', corner: 'bl', x: lp.answerZone.x1, y: lp.answerZone.y2 }
+      ];
+
+      let bestHandle = null;
+      let bestDist = 0.055;
+      candidates.forEach(c => {
+        const d = Math.hypot(c.x - pos.x, c.y - pos.y);
+        if (d < bestDist) {
+          bestDist = d;
+          bestHandle = c;
+        }
       });
-      if (prev && Array.from(sel.options).some(o => o.value === prev)) {
-        sel.value = prev;
+
+      if (bestHandle) {
+        state.layoutDragState = {
+          mode: 'corner',
+          zoneKey: bestHandle.zoneKey,
+          corner: bestHandle.corner
+        };
+        return;
+      }
+
+      const insideZone = (z) => pos.x >= z.x1 && pos.x <= z.x2 && pos.y >= z.y1 && pos.y <= z.y2;
+      if (insideZone(lp.participantZone)) {
+        state.layoutDragState = {
+          mode: 'move',
+          zoneKey: 'participantZone',
+          startPos: pos,
+          origZone: { ...lp.participantZone }
+        };
+      } else if (insideZone(lp.answerZone)) {
+        state.layoutDragState = {
+          mode: 'move',
+          zoneKey: 'answerZone',
+          startPos: pos,
+          origZone: { ...lp.answerZone }
+        };
+      }
+    }
+
+    function onLayoutPreviewMove(clientX, clientY) {
+      if (!state.layoutDragState) return;
+      const lp = getActiveLayout();
+      if (!lp) return;
+
+      const pos = getLayoutPreviewRelPos(clientX, clientY);
+      const drag = state.layoutDragState;
+
+      if (drag.mode === 'dot') {
+        const uv = unmapQuadPoint(pos.px, pos.py, pos.width, pos.height);
+        const du = Number((uv.u - drag.baseU).toFixed(4));
+        const dv = Number((uv.v - drag.baseV).toFixed(4));
+        if (drag.dotType === 'participant') {
+          if (!lp.participantDotOffsets) lp.participantDotOffsets = {};
+          lp.participantDotOffsets[drag.key] = { du, dv };
+        } else {
+          if (!lp.answerDotOffsets) lp.answerDotOffsets = {};
+          lp.answerDotOffsets[drag.key] = { du, dv };
+        }
+        renderLayoutPreviewCanvas();
+        renderScanCanvas();
+        return;
+      }
+
+      const z = lp[drag.zoneKey];
+      const minSpan = 0.04;
+      const round2 = v => Number(Math.max(0, Math.min(1, v)).toFixed(2));
+
+      if (drag.mode === 'corner') {
+        if (drag.corner === 'tl') {
+          z.x1 = round2(Math.min(pos.x, z.x2 - minSpan));
+          z.y1 = round2(Math.min(pos.y, z.y2 - minSpan));
+        } else if (drag.corner === 'tr') {
+          z.x2 = round2(Math.max(pos.x, z.x1 + minSpan));
+          z.y1 = round2(Math.min(pos.y, z.y2 - minSpan));
+        } else if (drag.corner === 'br') {
+          z.x2 = round2(Math.max(pos.x, z.x1 + minSpan));
+          z.y2 = round2(Math.max(pos.y, z.y1 + minSpan));
+        } else if (drag.corner === 'bl') {
+          z.x1 = round2(Math.min(pos.x, z.x2 - minSpan));
+          z.y2 = round2(Math.max(pos.y, z.y1 + minSpan));
+        }
+      } else if (drag.mode === 'move') {
+        const w = drag.origZone.x2 - drag.origZone.x1;
+        const h = drag.origZone.y2 - drag.origZone.y1;
+        let nx1 = drag.origZone.x1 + (pos.x - drag.startPos.x);
+        let ny1 = drag.origZone.y1 + (pos.y - drag.startPos.y);
+        nx1 = Math.max(0, Math.min(1 - w, nx1));
+        ny1 = Math.max(0, Math.min(1 - h, ny1));
+        z.x1 = round2(nx1);
+        z.y1 = round2(ny1);
+        z.x2 = round2(nx1 + w);
+        z.y2 = round2(ny1 + h);
+      }
+
+      syncLayoutFormWithActive();
+      renderLayoutPreviewCanvas();
+      renderScanCanvas();
+    }
+
+    function onLayoutPreviewUp() {
+      if (state.layoutDragState) {
+        state.layoutDragState = null;
+        if (state.sourceImage) {
+          runOmrDetection();
+        }
       }
     }
 
@@ -4094,6 +4398,32 @@
       }, { passive: false });
 
       window.addEventListener('touchend', () => onCanvasUp());
+
+      const layoutCanvas = document.getElementById('layoutPreviewCanvas');
+      if (layoutCanvas) {
+        layoutCanvas.addEventListener('mousedown', e => onLayoutPreviewDown(e.clientX, e.clientY));
+        window.addEventListener('mousemove', e => onLayoutPreviewMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', () => onLayoutPreviewUp());
+
+        layoutCanvas.addEventListener('touchstart', e => {
+          const chk = document.getElementById('enableZoneDragCheckbox');
+          const perDotChk = document.getElementById('enablePerDotDragCheckbox');
+          if (((!chk || chk.checked) || (perDotChk && perDotChk.checked)) && e.touches.length > 0) {
+            e.preventDefault();
+            onLayoutPreviewDown(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: false });
+
+        window.addEventListener('touchmove', e => {
+          if (state.layoutDragState && e.touches.length > 0) {
+            e.preventDefault();
+            onLayoutPreviewMove(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: false });
+
+        window.addEventListener('touchend', () => onLayoutPreviewUp());
+      }
+
       window.addEventListener('resize', () => {
         renderScanCanvas();
         renderLayoutPreviewCanvas();
