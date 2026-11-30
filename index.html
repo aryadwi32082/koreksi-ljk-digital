@@ -123,6 +123,13 @@
       padding: 12px 0;
     }
 
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
     .brand {
       display: flex;
       align-items: center;
@@ -178,6 +185,11 @@
       gap: 4px;
       overflow-x: auto;
       padding-top: 2px;
+      scrollbar-width: none;
+    }
+
+    .nav-tabs::-webkit-scrollbar {
+      display: none;
     }
 
     .tab-btn {
@@ -652,9 +664,12 @@
     .key-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      grid-auto-flow: column;
       gap: 8px;
       max-height: 430px;
-      overflow-y: auto;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-bottom: 6px;
       padding-right: 4px;
     }
 
@@ -772,6 +787,131 @@
       font-size: 0.76rem;
       color: var(--text-soft);
     }
+
+    /* =====================================================================
+       MODE TAMPILAN MOBILE SEDERHANA (Aktif saat toggle nyala atau layar < 640px)
+       ===================================================================== */
+    body.simple-mobile .brand-sub,
+    body.simple-mobile .card-desc,
+    body.simple-mobile .legend-items,
+    body.simple-mobile #sheetsSyncRow {
+      display: none !important;
+    }
+
+    body.simple-mobile .brand-icon {
+      width: 36px;
+      height: 36px;
+      font-size: 0.9rem;
+    }
+
+    body.simple-mobile .brand-title {
+      font-size: 0.96rem;
+    }
+
+    body.simple-mobile .header-top {
+      padding: 8px 0;
+      gap: 8px;
+    }
+
+    body.simple-mobile .context-bar {
+      width: 100%;
+      padding: 6px 8px;
+      gap: 6px;
+    }
+
+    body.simple-mobile .context-bar .select {
+      flex: 1 1 92px;
+      min-width: 0 !important;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+    }
+
+    body.simple-mobile .tab-btn {
+      padding: 8px 10px;
+      font-size: 0.78rem;
+    }
+
+    body.simple-mobile .main-content {
+      padding: 12px 0 28px;
+    }
+
+    body.simple-mobile .card {
+      padding: 12px;
+      border-radius: var(--radius-md);
+    }
+
+    body.simple-mobile .btn {
+      min-height: 38px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+    }
+
+    body.simple-mobile .opt-btn {
+      width: 38px;
+      height: 38px;
+      font-size: 0.85rem;
+    }
+
+    body.simple-mobile .digit-input {
+      width: 36px;
+      height: 38px;
+      font-size: 1rem;
+    }
+
+    body.simple-mobile .stats-strip {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+    }
+
+    body.simple-mobile .stat-box {
+      padding: 8px 10px;
+    }
+
+    body.simple-mobile .stat-value {
+      font-size: 1rem;
+    }
+
+    body.simple-mobile .canvas-frame {
+      min-height: 220px;
+    }
+
+    body.simple-mobile .answer-list {
+      max-height: 380px;
+    }
+
+    @media (max-width: 639px) {
+      .brand-sub {
+        display: none;
+      }
+
+      .context-bar {
+        width: 100%;
+        gap: 6px;
+      }
+
+      .context-bar .select {
+        flex: 1 1 90px;
+        min-width: 0 !important;
+        padding: 6px 8px;
+        font-size: 0.78rem;
+      }
+
+      .tab-btn {
+        padding: 9px 11px;
+        font-size: 0.8rem;
+      }
+
+      .opt-btn {
+        width: 36px;
+        height: 36px;
+      }
+
+      .canvas-frame {
+        min-height: 240px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -789,8 +929,14 @@
           </div>
         </div>
 
+        <div class="header-actions">
+          <button id="simpleMobileToggleBtn" type="button" class="btn btn-secondary btn-sm" onclick="toggleSimpleMobileMode()" aria-pressed="false">
+            <span id="simpleMobileBtnLabel">Mode HP: Standar</span>
+          </button>
+        </div>
+
         <div class="context-bar">
-          <span class="context-label">Konteks Aktif:</span>
+          <span class="context-label">Konteks:</span>
           <select id="activeGradeSelect" class="select" style="width:auto;min-width:105px" onchange="handleActiveContextChange()">
             <option value="7">Kelas 7</option>
             <option value="8">Kelas 8</option>
@@ -806,10 +952,10 @@
       </div>
 
       <nav class="nav-tabs" aria-label="Menu Utama">
-        <button id="tab-btn-scan" type="button" class="tab-btn active" onclick="switchTab('scan')">1. Scan Kamera & Koreksi</button>
-        <button id="tab-btn-keys" type="button" class="tab-btn" onclick="switchTab('keys')">2. Kunci Jawaban (7/8/9, Mapel & Tipe A/B)</button>
-        <button id="tab-btn-layout" type="button" class="tab-btn" onclick="switchTab('layout')">3. Format LJK & Zona (No. Peserta & Soal)</button>
-        <button id="tab-btn-results" type="button" class="tab-btn" onclick="switchTab('results')">4. Rekap Nilai, Analisis & CSV</button>
+        <button id="tab-btn-scan" type="button" class="tab-btn active" onclick="switchTab('scan')">1. Scan & Koreksi</button>
+        <button id="tab-btn-keys" type="button" class="tab-btn" onclick="switchTab('keys')">2. Kunci Jawaban</button>
+        <button id="tab-btn-layout" type="button" class="tab-btn" onclick="switchTab('layout')">3. Format & Zona</button>
+        <button id="tab-btn-results" type="button" class="tab-btn" onclick="switchTab('results')">4. Rekap & CSV</button>
       </nav>
     </div>
   </header>
@@ -822,7 +968,7 @@
       <!-- ================================================================= -->
       <section id="section-scan">
         <div class="card" style="margin-bottom:20px">
-          <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));align-items:end">
+          <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end">
             <div class="field">
               <label for="studentNameInput">Nama Siswa (Opsional)</label>
               <input id="studentNameInput" type="text" class="input" placeholder="Contoh: Raka Pratama" />
@@ -859,7 +1005,7 @@
             </div>
           </div>
 
-          <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-color);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+          <div id="sheetsSyncRow" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-color);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1;min-width:260px">
               <span id="sheetsStatusBadge" class="badge badge-blue">Sheets Siap</span>
               <input id="sheetsWebAppUrlInput" type="url" class="input mono" style="max-width:460px;padding:6px 10px;font-size:0.76rem" placeholder="URL Google Apps Script Web App (/exec)" />
@@ -873,7 +1019,7 @@
 
           <div class="stats-strip">
             <div class="stat-box">
-              <div class="stat-label">No. Peserta Terbaca</div>
+              <div class="stat-label">No. Peserta</div>
               <div id="statParticipant" class="stat-value mono" style="font-size:1rem">-</div>
             </div>
             <div class="stat-box">
@@ -893,7 +1039,7 @@
               <div id="statBlank" class="stat-value" style="color:var(--warning)">0</div>
             </div>
             <div class="stat-box">
-              <div class="stat-label">Metode / Status</div>
+              <div class="stat-label">Metode</div>
               <div id="statMethod" class="stat-value" style="font-size:0.85rem">Manual</div>
             </div>
           </div>
@@ -913,6 +1059,9 @@
                 </label>
                 <button id="toggleCameraBtn" type="button" class="btn btn-primary btn-sm" onclick="toggleCamera()">
                   <span id="cameraBtnLabel">Buka Kamera</span>
+                </button>
+                <button id="toggleCalibrationBtn" type="button" class="btn btn-secondary btn-sm" onclick="toggleCalibrationPanel()">
+                  <span id="calibrationBtnLabel">Kalibrasi</span>
                 </button>
               </div>
             </div>
@@ -936,7 +1085,7 @@
               </div>
             </div>
 
-            <div class="calibration-panel">
+            <div id="calibrationPanelBox" class="calibration-panel">
               <div class="slider-grid">
                 <div>
                   <div class="slider-header">
@@ -1000,7 +1149,7 @@
             <div style="background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:var(--radius-md);padding:12px;margin-bottom:14px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
                 <span style="font-size:0.78rem;font-weight:700;color:var(--text-main)">Digit Nomor Peserta (<span id="participantDigitCountLabel">8</span> Digit)</span>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="clearParticipantOverrides()">Bersihkan Tanda Edit</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="clearParticipantOverrides()">Bersihkan Edit</button>
               </div>
               <div id="participantDigitStrip" class="digit-strip"></div>
             </div>
@@ -1336,7 +1485,8 @@
       LAYOUT_PRESETS: 'ljk_v2_layout_presets',
       ACTIVE_LAYOUT_ID: 'ljk_v2_active_layout_id',
       RESULTS: 'ljk_v2_results',
-      CALIBRATION: 'ljk_v2_calibration'
+      CALIBRATION: 'ljk_v2_calibration',
+      SIMPLE_MOBILE: 'ljk_v2_simple_mobile'
     };
 
     const PERMANENT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwk31gkS_zOlIx4Xo-ZHT33a-B14HydM8AJHZzqItfKwfGHOJLEctQcR8kEMS-gMQ/exec';
@@ -1362,6 +1512,62 @@
 
     function getOptionLabels(optionCount) {
       return Number(optionCount) === 5 ? OPT_5 : OPT_4;
+    }
+
+    function applySimpleMobileUI() {
+      const active = Boolean(state.simpleMobileMode);
+      document.body.classList.toggle('simple-mobile', active);
+
+      const btn = document.getElementById('simpleMobileToggleBtn');
+      const lbl = document.getElementById('simpleMobileBtnLabel');
+      if (btn) {
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = active ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+      }
+      if (lbl) {
+        lbl.textContent = active ? 'Mode HP: Sederhana' : 'Mode HP: Standar';
+      }
+
+      const calBox = document.getElementById('calibrationPanelBox');
+      const calLbl = document.getElementById('calibrationBtnLabel');
+      if (calBox) {
+        if (active) {
+          calBox.classList.add('hidden');
+        } else {
+          calBox.classList.remove('hidden');
+        }
+      }
+      if (calLbl) {
+        calLbl.textContent = active ? 'Tampilkan Kalibrasi' : 'Sembunyikan Kalibrasi';
+      }
+
+      renderScanCanvas();
+      renderLayoutPreviewCanvas();
+    }
+
+    function toggleSimpleMobileMode() {
+      state.simpleMobileMode = !state.simpleMobileMode;
+      try {
+        localStorage.setItem(STORAGE_KEYS.SIMPLE_MOBILE, JSON.stringify(state.simpleMobileMode));
+      } catch (e) {}
+      applySimpleMobileUI();
+      showToast(
+        state.simpleMobileMode
+          ? 'Mode Tampilan HP Sederhana diaktifkan.'
+          : 'Mode Tampilan HP Standar diaktifkan.',
+        'info'
+      );
+    }
+
+    function toggleCalibrationPanel() {
+      const calBox = document.getElementById('calibrationPanelBox');
+      const calLbl = document.getElementById('calibrationBtnLabel');
+      if (!calBox) return;
+      const willHide = !calBox.classList.contains('hidden');
+      calBox.classList.toggle('hidden', willHide);
+      if (calLbl) {
+        calLbl.textContent = willHide ? 'Tampilkan Kalibrasi' : 'Sembunyikan Kalibrasi';
+      }
     }
 
     function switchTab(tabName) {
@@ -1462,24 +1668,14 @@
     function createDefaultLayoutPresets() {
       return [
         {
-          id: 'preset-standard-ljk',
-          name: 'LJK Standar (No. Peserta Atas, Soal Bawah)',
-          participantDigits: 8,
-          questionCount: 30,
-          columns: 2,
+          id: 'preset-asas-50-4col',
+          name: 'LJK ASAS (7 Digit, 50 Soal, 4 Kolom A-D)',
+          participantDigits: 7,
+          questionCount: 50,
+          columns: 4,
           optionCount: 4,
-          participantZone: { x1: 0.12, y1: 0.22, x2: 0.46, y2: 0.56 },
-          answerZone: { x1: 0.12, y1: 0.59, x2: 0.88, y2: 0.90 }
-        },
-        {
-          id: 'preset-two-column-full',
-          name: 'LJK Kustom (10 Digit & 2 Kolom 40 Soal)',
-          participantDigits: 10,
-          questionCount: 40,
-          columns: 2,
-          optionCount: 5,
-          participantZone: { x1: 0.52, y1: 0.18, x2: 0.88, y2: 0.46 },
-          answerZone: { x1: 0.12, y1: 0.50, x2: 0.88, y2: 0.91 }
+          participantZone: { x1: 0.04, y1: 0.24, x2: 0.22, y2: 0.39 },
+          answerZone: { x1: 0.04, y1: 0.43, x2: 0.96, y2: 0.64 }
         }
       ];
     }
@@ -1488,9 +1684,10 @@
       subjects: DEFAULT_SUBJECTS.slice(),
       keyProfiles: [],
       layoutPresets: [],
-      activeLayoutId: 'preset-standard-ljk',
+      activeLayoutId: 'preset-asas-50-4col',
       results: [],
       studentDirectory: [],
+      simpleMobileMode: false,
       activeContext: {
         grade: '7',
         subject: 'Matematika',
@@ -1567,6 +1764,13 @@
 
     function loadPersistedData() {
       try {
+        const rawMobile = localStorage.getItem(STORAGE_KEYS.SIMPLE_MOBILE);
+        if (rawMobile !== null) {
+          state.simpleMobileMode = Boolean(JSON.parse(rawMobile));
+        } else if (window.innerWidth < 640) {
+          state.simpleMobileMode = true;
+        }
+
         const rawSubj = localStorage.getItem(STORAGE_KEYS.SUBJECTS);
         if (rawSubj) {
           const parsedSubj = JSON.parse(rawSubj);
@@ -1649,6 +1853,7 @@
     function saveCalibrationToStorage() {
       try { localStorage.setItem(STORAGE_KEYS.CALIBRATION, JSON.stringify(state.calibration)); } catch (e) {}
     }
+
     function safeParseClientJson(val, fallback) {
       if (Array.isArray(val) || (typeof val === 'object' && val !== null)) {
         return val;
@@ -2043,11 +2248,11 @@
         const left = document.createElement('div');
         left.style.display = 'flex';
         left.style.alignItems = 'center';
-        left.style.gap = '8px';
+        left.style.gap = '10px';
         left.innerHTML = `
           <span class="q-num-badge">${i + 1}</span>
           <div>
-            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:6px">
               ${statusTag}
               ${isOverride ? '<span class="badge badge-blue">Manual</span>' : ''}
             </div>
@@ -2230,7 +2435,7 @@
 
       const az = layout.answerZone;
       const qCount = Math.max(10, Number(keyProf.questionCount) || Number(layout.questionCount) || 30);
-      const cols = Math.max(1, Math.min(3, Number(layout.columns) || 2));
+      const cols = Math.max(1, Math.min(4, Number(layout.columns) || 2));
       const rowsPerCol = Math.ceil(qCount / cols);
       const optLabels = getOptionLabels(keyProf.optionCount || layout.optionCount || 4);
       const answerGrid = [];
@@ -2243,8 +2448,8 @@
         const blockStartU = az.x1 + colIdx * colWidthU;
         const blockEndU = blockStartU + colWidthU;
 
-        const optStartU = blockStartU + colWidthU * 0.22;
-        const optEndU = blockEndU - colWidthU * 0.03;
+        const optStartU = blockStartU + colWidthU * 0.25;
+        const optEndU = blockEndU - colWidthU * 0.04;
 
         const v = az.y1 + ((rowIdx + 0.5) / rowsPerCol) * (az.y2 - az.y1);
         const options = optLabels.map((lbl, oIdx) => {
@@ -2399,7 +2604,7 @@
 
       if (!state.sourceImage) {
         canvas.width = canvas.parentElement.clientWidth || 640;
-        canvas.height = 320;
+        canvas.height = state.simpleMobileMode ? 220 : 320;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         return;
       }
@@ -3073,6 +3278,15 @@
       if (!grid) return;
       grid.innerHTML = '';
 
+      const itemHeight = 46;
+      const gapSize = 8;
+      const maxContainerHeight = 430;
+      const itemsPerCol = Math.max(1, Math.floor((maxContainerHeight + gapSize) / (itemHeight + gapSize)));
+      const colsNeeded = Math.max(1, Math.ceil(d.questionCount / itemsPerCol));
+      const actualRowsInCol = Math.min(d.questionCount, itemsPerCol);
+      grid.style.gridTemplateRows = `repeat(${actualRowsInCol}, ${itemHeight}px)`;
+      grid.style.gridTemplateColumns = `repeat(${colsNeeded}, minmax(220px, 1fr))`;
+
       let weightSum = 0;
       for (let i = 0; i < d.questionCount; i++) {
         const ans = (d.answers[i] || opts[0]).toUpperCase();
@@ -3366,7 +3580,7 @@
 
       let cols = parseInt(document.getElementById('layoutColumnsInput').value, 10);
       if (isNaN(cols) || cols < 1) cols = 1;
-      if (cols > 3) cols = 3;
+      if (cols > 4) cols = 4;
       document.getElementById('layoutColumnsInput').value = cols;
 
       lp.participantDigits = digits;
@@ -3420,7 +3634,7 @@
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const w = canvas.parentElement.clientWidth || 680;
-      const h = 440;
+      const h = state.simpleMobileMode ? 280 : 440;
       canvas.width = w;
       canvas.height = h;
 
@@ -3749,6 +3963,7 @@
       updateLiveScoreBanner();
       renderParticipantDigitStrip();
       renderManualAnswerList();
+      applySimpleMobileUI();
       renderScanCanvas();
       renderLayoutPreviewCanvas();
       bindCanvasEvents();
