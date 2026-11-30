@@ -2937,6 +2937,8 @@
           state.layoutPresets = mappedLayouts;
           state.activeLayoutId = mappedLayouts[0].id;
           saveLayoutPresetsToStorage();
+          populateLayoutPresetDropdown();
+          syncLayoutFormWithActive();
         }
 
         setSheetsStatus('Sheets Terhubung', 'badge-green');
